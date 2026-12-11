@@ -3,7 +3,9 @@
 What is planned for Cloud ALM Link for ADT. Each item lands as its own pull request; the order
 within a section is the intended order, not a promise of dates.
 
-## Next release (0.9.7)
+## Next release (1.0.0)
+
+Runs on Eclipse 2026-06 to 2026-12 with the current ADT.
 
 - **Version feed parsing in core.** Read the ADT versions feed with a plain StAX parser in
   `core`, so it is unit-tested without Eclipse and refuses DTDs and external entities.
@@ -13,6 +15,8 @@ within a section is the intended order, not a promise of dates.
   because Ctrl+6 is ADT's *Open SAP GUI*.
 - **Client secret in Eclipse Secure Storage.** Store the Cloud ALM client secret encrypted
   instead of in the workspace preferences, and move an existing secret over on first start.
+- **Clear message when Cloud ALM cannot be asked.** Show *Not retrieved* and what to check
+  (e.g. the credentials) instead of *No Feature*, and add *Test Connection* to the preference page.
 
 ## Later
 
