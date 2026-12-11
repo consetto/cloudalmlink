@@ -170,4 +170,34 @@ class VersionListTest {
 			assertThat(versions.get(0).getFeature()).isNull();
 		}
 	}
+
+	@Nested
+	@DisplayName("markProblem")
+	class MarkProblem {
+
+		@Test
+		@DisplayName("should mark versions without a feature, but not those with one or without a transport")
+		void shouldMarkUnresolvedVersions() {
+			VersionElement found = version("00002", "A4HK900002", "found", null);
+			found.setFeature(feature("6-1"));
+			VersionElement failed = version("00001", "A4HK900001", "failed", null);
+			VersionElement active = version("Active", null, null, null);
+
+			VersionList.markProblem(List.of(found, failed, active), CalmProblem.CREDENTIALS);
+
+			assertThat(found.getFeatureProblem()).isNull();
+			assertThat(failed.getFeatureProblem()).isEqualTo(CalmProblem.CREDENTIALS);
+			assertThat(active.getFeatureProblem()).isNull();
+		}
+
+		@Test
+		@DisplayName("should leave versions alone when every lookup got an answer")
+		void shouldDoNothingWithoutProblem() {
+			VersionElement none = version("00001", "A4HK900001", "no feature", null);
+
+			VersionList.markProblem(List.of(none), null);
+
+			assertThat(none.getFeatureProblem()).isNull();
+		}
+	}
 }

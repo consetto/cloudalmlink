@@ -1,5 +1,6 @@
 package com.consetto.adt.cloudalmlink.services;
 
+import com.consetto.adt.cloudalmlink.core.CalmProblem;
 import com.consetto.adt.cloudalmlink.model.FeatureElement;
 
 /**
@@ -15,6 +16,13 @@ public interface ICloudAlmApiService extends AutoCloseable {
 	 * @return The feature element, or null if not found
 	 */
 	FeatureElement getFeature(String transportId);
+
+	/**
+	 * Tells why lookups returned null although the transport may have a feature.
+	 *
+	 * @return The last problem with Cloud ALM, or null if every lookup got an answer
+	 */
+	CalmProblem getProblem();
 
 	/**
 	 * Checks if the service is properly configured and ready to make API calls.

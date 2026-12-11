@@ -153,6 +153,24 @@ public final class VersionList {
 		}
 	}
 
+	/**
+	 * Marks the versions whose feature could not be looked up, so that they do not show as
+	 * versions without a feature. Versions without a transport are left alone.
+	 *
+	 * @param versions The versions, after {@link #assignFeatures}
+	 * @param problem  Why lookups failed, or null if none did
+	 */
+	public static void markProblem(List<VersionElement> versions, CalmProblem problem) {
+		if (problem == null) {
+			return;
+		}
+		for (VersionElement version : versions) {
+			if (version.getFeature() == null && lookupTransportId(version) != null) {
+				version.setFeatureProblem(problem);
+			}
+		}
+	}
+
 	private static FeatureElement findFeature(String transportId, Function<String, FeatureElement> featureLookup,
 			Function<String, String> parentResolver) {
 		FeatureElement feature = featureLookup.apply(transportId);

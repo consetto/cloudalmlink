@@ -1,17 +1,25 @@
 package com.consetto.adt.cloudalmlink.preferences;
 
+import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+
+import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.equinox.security.storage.StorageException;
+import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.jface.dialogs.ProgressMonitorDialog;
 import org.eclipse.jface.preference.BooleanFieldEditor;
 import org.eclipse.jface.preference.FieldEditorPreferencePage;
 import org.eclipse.jface.preference.StringFieldEditor;
-import java.io.IOException;
-
-import org.eclipse.equinox.security.storage.StorageException;
-import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.SelectionListener;
+import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchPreferencePage;
 
+import com.consetto.adt.cloudalmlink.handlers.CalmApiHandler;
 import com.consetto.adt.cloudalmlink.model.CloudAlmConfig;
 import com.consetto.adt.cloudalmlink.services.PreferenceService;
 import com.consetto.adt.cloudalmlink.util.CloudAlmLinkLogger;
@@ -22,6 +30,11 @@ import com.consetto.adt.cloudalmlink.util.CloudAlmLinkLogger;
  */
 public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements IWorkbenchPreferencePage {
 
+	private StringFieldEditor tenantEditor;
+	private StringFieldEditor regionEditor;
+	private StringFieldEditor clientIdEditor;
+	private StringFieldEditor secretEditor;
+
 	public CloudAlmPeferencePage() {
 		super(GRID);
 		setPreferenceStore(PreferenceService.getInstance().getPreferenceStore());
@@ -30,10 +43,13 @@ public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements 
 
 	@Override
 	public void createFieldEditors() {
-		addField(new HostLabelFieldEditor(PreferenceConstants.P_TEN, "Tenant:", getFieldEditorParent()));
-		addField(new HostLabelFieldEditor(PreferenceConstants.P_REG, "Region:", getFieldEditorParent()));
-		addField(new StringFieldEditor(PreferenceConstants.P_CID, "Client ID:", getFieldEditorParent()));
-		StringFieldEditor secretEditor = new SecretFieldEditor(PreferenceConstants.P_KEY, "Client Secret:", getFieldEditorParent());
+		tenantEditor = new HostLabelFieldEditor(PreferenceConstants.P_TEN, "Tenant:", getFieldEditorParent());
+		addField(tenantEditor);
+		regionEditor = new HostLabelFieldEditor(PreferenceConstants.P_REG, "Region:", getFieldEditorParent());
+		addField(regionEditor);
+		clientIdEditor = new StringFieldEditor(PreferenceConstants.P_CID, "Client ID:", getFieldEditorParent());
+		addField(clientIdEditor);
+		secretEditor = new SecretFieldEditor(PreferenceConstants.P_KEY, "Client Secret:", getFieldEditorParent());
 		// Do not show the secret on screen (screen sharing, screenshots)
 		secretEditor.getTextControl(getFieldEditorParent()).setEchoChar('*');
 		addField(secretEditor);
@@ -43,6 +59,45 @@ public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements 
 	@Override
 	public void init(IWorkbench workbench) {
 		// No initialization required
+	}
+
+	@Override
+	protected void contributeButtons(Composite parent) {
+		((GridLayout) parent.getLayout()).numColumns++;
+		Button testButton = new Button(parent, SWT.PUSH);
+		testButton.setText("Test Connection");
+		setButtonLayoutData(testButton);
+		testButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> testConnection()));
+	}
+
+	/**
+	 * Tests the values as they are on the page, before they are applied.
+	 */
+	private void testConnection() {
+		CloudAlmConfig config = new CloudAlmConfig(tenantEditor.getStringValue(), regionEditor.getStringValue(),
+				clientIdEditor.getStringValue(), secretEditor.getStringValue());
+		String[] failure = new String[1];
+		try {
+			new ProgressMonitorDialog(getShell()).run(true, false, monitor -> {
+				monitor.beginTask("Connecting to Cloud ALM...", IProgressMonitor.UNKNOWN);
+				try (CalmApiHandler handler = new CalmApiHandler(config)) {
+					failure[0] = handler.testConnection();
+				}
+				monitor.done();
+			});
+		} catch (InvocationTargetException e) {
+			CloudAlmLinkLogger.logError("Cloud ALM connection test failed", e.getCause());
+			failure[0] = "The test failed: " + e.getCause();
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return;
+		}
+		if (failure[0] == null) {
+			MessageDialog.openInformation(getShell(), "Cloud ALM Link", "Connected to " + config.baseUrl()
+					+ ".\n\nClient ID and client secret are valid, and the Features API answers.");
+		} else {
+			MessageDialog.openWarning(getShell(), "Cloud ALM Link", failure[0]);
+		}
 	}
 
 	/**

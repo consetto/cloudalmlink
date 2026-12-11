@@ -231,6 +231,8 @@ public class TransportView extends ViewPart {
 							CloudAlmLinkLogger.logError("Failed to open browser for URL: " + calmURL, e);
 							showMessage("Could not open browser. Please check the Error Log for details.");
 						}
+					} else if (version.getFeatureProblem() != null) {
+						showMessage("The feature could not be retrieved: " + version.getFeatureProblem().message() + ".");
 					} else {
 						showMessage("No Feature ID available for this transport.");
 					}
