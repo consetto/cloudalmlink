@@ -35,7 +35,7 @@ Before using the plugin, you need to configure your Cloud ALM tenant settings:
    - **Tenant**: Your Cloud ALM tenant name (e.g., `mycompany`)
    - **Region**: Your Cloud ALM region (e.g., `eu10`)
    - **Client ID**: Your Client ID
-   - **Client Secret**: Your Client Secret
+   - **Client Secret**: Your Client Secret. It is kept encrypted in Eclipse Secure Storage, not in the workspace preferences; a secret saved by an older version is moved there on first use.
    - **Enable Demo Mode**: Try the plugin with sample data, no Cloud ALM connection required
 
 ## Features
@@ -46,7 +46,7 @@ View the transports and Cloud ALM features associated with an ABAP object:
 
 - Right-click in the ABAP source editor and select **Show Transports and Features**
 - Right-click on an ABAP object in the **Project Explorer** and select **Show Transports and Features**
-- Or use the keyboard shortcut **Ctrl+6** (Cmd+6 on macOS)
+- Or use the keyboard shortcut **Ctrl+Alt+6** (Cmd+Option+6 on macOS)
 
 Results are displayed in the **Cloud ALM Transports** view, showing transport ID, title, feature, status, responsible person, and more. Use the search field to filter across all columns in real-time.
 
