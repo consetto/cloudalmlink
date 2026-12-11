@@ -37,6 +37,9 @@ Before using the plugin, you need to configure your Cloud ALM tenant settings:
    - **Client ID**: Your Client ID
    - **Client Secret**: Your Client Secret. It is kept encrypted in Eclipse Secure Storage, not in the workspace preferences; a secret saved by an older version is moved there on first use.
    - **Enable Demo Mode**: Try the plugin with sample data, no Cloud ALM connection required
+4. Click **Test Connection** to check the values before you apply them. It requests a token and reads one feature, and tells you which step failed.
+
+If Cloud ALM cannot be asked, for example because the client secret is wrong, the transport view shows **Not retrieved** in the Feature column and what to check in Feature Title, instead of **No Feature**.
 
 ## Features
 
