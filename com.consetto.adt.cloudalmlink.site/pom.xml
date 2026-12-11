@@ -27,4 +27,36 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+          -Psign adds a PGP signature for each artifact to the update site, so Eclipse shows the
+          signing key instead of "unsigned content". The release workflow activates it; the key is
+          an armored secret key file (tycho.pgp.signer.bc.secretKeys), its passphrase comes from
+          the MAVEN_GPG_PASSPHRASE environment variable.
+        -->
+        <profile>
+            <id>sign</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.eclipse.tycho</groupId>
+                        <artifactId>tycho-gpg-plugin</artifactId>
+                        <version>${tycho.version}</version>
+                        <executions>
+                            <execution>
+                                <id>pgpsigner</id>
+                                <goals>
+                                    <goal>sign-p2-artifacts</goal>
+                                </goals>
+                                <configuration>
+                                    <signer>bc</signer>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
