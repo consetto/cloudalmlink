@@ -46,6 +46,8 @@ public class CalmTransportHandler extends AbstractHandler {
 
 		if (selection.size() == 1) {
 			Object selObject = selection.getFirstElement();
+			// A fresh handler per run picks up changed settings and retries after a failed login
+			closeApiService();
 
 			if (selObject instanceof Request req) {
 				String transportId = req.getNumber();
@@ -66,6 +68,10 @@ public class CalmTransportHandler extends AbstractHandler {
 						MessageDialog.openError(window.getShell(), "Cloud ALM Link",
 								"Could not open browser. Please check the Error Log for details.");
 					}
+				} else if (getApiService().getProblem() != null) {
+					MessageDialog.openWarning(window.getShell(), "Cloud ALM Link",
+							"The feature of transport " + transportId + " could not be retrieved: "
+									+ getApiService().getProblem().message() + ".");
 				} else {
 					MessageDialog.openInformation(window.getShell(), "Cloud ALM Link",
 							"No feature found for transport " + transportId);
@@ -106,12 +112,16 @@ public class CalmTransportHandler extends AbstractHandler {
 		return null;
 	}
 
-	@Override
-	public void dispose() {
+	private void closeApiService() {
 		if (apiService != null) {
 			apiService.close();
 			apiService = null;
 		}
+	}
+
+	@Override
+	public void dispose() {
+		closeApiService();
 		super.dispose();
 	}
 }

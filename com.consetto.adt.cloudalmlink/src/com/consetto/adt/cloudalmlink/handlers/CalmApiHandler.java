@@ -18,6 +18,7 @@ import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.util.Timeout;
 
+import com.consetto.adt.cloudalmlink.core.CalmProblem;
 import com.consetto.adt.cloudalmlink.model.BearerToken;
 import com.consetto.adt.cloudalmlink.model.CloudAlmConfig;
 import com.consetto.adt.cloudalmlink.model.FeatureElement;
@@ -42,6 +43,10 @@ public class CalmApiHandler implements ICloudAlmApiService {
 	private static final Timeout RESPONSE_TIMEOUT = Timeout.ofSeconds(30);
 
 	private BearerToken token = null;
+	/** Why the last token request failed, or null; a failed request is not repeated. */
+	private CalmProblem tokenProblem = null;
+	/** Why the last feature request failed, or null. */
+	private CalmProblem problem = null;
 	private final CloseableHttpClient httpClient;
 	private final HttpClientConnectionManager connectionManager;
 	private final CloudAlmConfig config;
@@ -114,13 +119,13 @@ public class CalmApiHandler implements ICloudAlmApiService {
 			return null;
 		}
 
-		// Ensure we have a valid OAuth token
-		if (token == null || !token.isValid()) {
+		// Ensure we have a valid OAuth token. A failed token request is not repeated for every
+		// transport: it would fail the same way and log the same warning again.
+		if ((token == null || !token.isValid()) && tokenProblem == null) {
 			getOAuthToken();
 		}
 
 		if (token == null) {
-			CloudAlmLinkLogger.logWarning("No OAuth token available - cannot fetch feature");
 			return null;
 		}
 
@@ -136,12 +141,14 @@ public class CalmApiHandler implements ICloudAlmApiService {
 		try {
 			return httpClient.execute(httpGet, response -> {
 				int statusCode = response.getCode();
-				if (statusCode == 204) {
-					// No feature is linked to the transport
+				CalmProblem statusProblem = CalmProblem.ofFeatureStatus(statusCode);
+				if (statusProblem != null) {
+					problem = statusProblem;
+					CloudAlmLinkLogger.logWarning("Feature API returned status code: " + statusCode + " for transport " + transportId);
 					return null;
 				}
 				if (statusCode != 200) {
-					CloudAlmLinkLogger.logWarning("Feature API returned status code: " + statusCode + " for transport " + transportId);
+					// 204 or 404: no feature is linked to the transport
 					return null;
 				}
 
@@ -155,15 +162,68 @@ public class CalmApiHandler implements ICloudAlmApiService {
 				}
 				return null;
 			});
-		} catch (IOException | JsonParseException e) {
-			CloudAlmLinkLogger.logWarning("Failed to fetch feature for transport " + transportId + ": " + e.getMessage());
+		} catch (IOException e) {
+			problem = CalmProblem.CONNECTION;
+			CloudAlmLinkLogger.logWarning("Failed to fetch feature for transport " + transportId + ": " + e);
 			return null;
+		} catch (JsonParseException e) {
+			problem = CalmProblem.ERROR;
+			CloudAlmLinkLogger.logWarning("Failed to read feature for transport " + transportId + ": " + e.getMessage());
+			return null;
+		}
+	}
+
+	@Override
+	public CalmProblem getProblem() {
+		return tokenProblem != null ? tokenProblem : problem;
+	}
+
+	/**
+	 * Checks the settings: requests a token, then reads one feature, so that both the client
+	 * credentials and the access to the Features API are tested.
+	 *
+	 * @return null if both worked, otherwise what failed, as a sentence for the user
+	 */
+	public String testConnection() {
+		if (!isConfigured()) {
+			return "Enter tenant, region, client ID and client secret first.";
+		}
+		try {
+			int tokenStatus = requestToken();
+			if (tokenStatus != 200) {
+				return CalmProblem.ofTokenStatus(tokenStatus) == CalmProblem.CREDENTIALS
+						? "Cloud ALM rejected the client ID or client secret (HTTP " + tokenStatus + ")."
+						: "The token request failed with HTTP " + tokenStatus + ".";
+			}
+			if (token == null) {
+				return "The token endpoint answered without a token.";
+			}
+		} catch (IOException | JsonParseException e) {
+			return "Cannot get a token from " + config.tokenUrl() + ": " + e
+					+ "\n\nCheck tenant, region and your network connection.";
+		}
+
+		HttpGet httpGet = new HttpGet(config.apiUrl() + "/Features?$top=1");
+		httpGet.setHeader("Authorization", "Bearer " + token.getToken());
+		httpGet.setHeader("Accept", "application/json");
+		try {
+			int status = httpClient.execute(httpGet, response -> response.getCode());
+			if (status == 200) {
+				return null;
+			}
+			if (CalmProblem.ofFeatureStatus(status) == CalmProblem.CREDENTIALS) {
+				return "Client ID and client secret are valid, but the Features API refused access (HTTP " + status
+						+ "). Check that the service key grants access to the Cloud ALM Features API.";
+			}
+			return "The Features API returned HTTP " + status + ".";
+		} catch (IOException e) {
+			return "Cannot reach " + config.apiUrl() + ": " + e;
 		}
 	}
 
 	/**
 	 * Obtains an OAuth 2.0 access token from the SAP authentication server.
-	 * Token is cached and reused until expiration.
+	 * Token is cached and reused until expiration; a failure is remembered in tokenProblem.
 	 */
 	private void getOAuthToken() {
 		if (httpTokenPost == null) {
@@ -172,29 +232,43 @@ public class CalmApiHandler implements ICloudAlmApiService {
 		}
 
 		try {
-			token = httpClient.execute(httpTokenPost, response -> {
-				int statusCode = response.getCode();
-				if (statusCode != 200) {
-					CloudAlmLinkLogger.logWarning("OAuth token request failed with status code: " + statusCode);
-					return null;
-				}
-
-				HttpEntity entity = response.getEntity();
-				if (entity != null) {
-					try (InputStream inputStream = entity.getContent()) {
-						String content = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
-
-						Gson gson = new Gson();
-						BearerToken rawToken = gson.fromJson(content, BearerToken.class);
-						// Create new token with calculated expiration time
-						return BearerToken.withCalculatedExpiration(rawToken);
-					}
-				}
-				return null;
-			});
-		} catch (IOException | JsonParseException e) {
+			int statusCode = requestToken();
+			tokenProblem = token == null && statusCode == 200 ? CalmProblem.ERROR : CalmProblem.ofTokenStatus(statusCode);
+			if (tokenProblem == CalmProblem.CREDENTIALS) {
+				CloudAlmLinkLogger.logWarning("Cloud ALM rejected the client ID or client secret (HTTP " + statusCode
+						+ "). Check the settings under ABAP Development > Cloud ALM Link.");
+			} else if (tokenProblem != null) {
+				CloudAlmLinkLogger.logWarning("OAuth token request failed with status code: " + statusCode);
+			}
+		} catch (IOException e) {
+			tokenProblem = CalmProblem.CONNECTION;
+			CloudAlmLinkLogger.logWarning("Cannot reach the Cloud ALM token endpoint: " + e);
+		} catch (JsonParseException e) {
+			tokenProblem = CalmProblem.ERROR;
 			CloudAlmLinkLogger.logError("OAuth authentication failed", e);
 		}
+	}
+
+	/**
+	 * Requests a token and keeps it if one was issued.
+	 *
+	 * @return The HTTP status code of the token endpoint
+	 */
+	private int requestToken() throws IOException {
+		token = null;
+		return httpClient.execute(httpTokenPost, response -> {
+			int statusCode = response.getCode();
+			HttpEntity entity = response.getEntity();
+			if (statusCode == 200 && entity != null) {
+				try (InputStream inputStream = entity.getContent()) {
+					String content = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+					BearerToken rawToken = new Gson().fromJson(content, BearerToken.class);
+					// Create new token with calculated expiration time
+					token = BearerToken.withCalculatedExpiration(rawToken);
+				}
+			}
+			return statusCode;
+		});
 	}
 
 	/**

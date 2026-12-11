@@ -104,6 +104,7 @@ public final class VersionData {
 			return;
 		}
 		VersionList.assignFeatures(versions, apiService::getFeature, parentResolver);
+		VersionList.markProblem(versions, apiService.getProblem());
 	}
 
 	/**
