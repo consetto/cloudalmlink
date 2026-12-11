@@ -23,7 +23,15 @@ The plugin can be installed directly into your Eclipse IDE using the standard "I
    ```
 3. Select **Cloud ALM Link** from the list of available software.
 4. Click **Next**, accept the license agreement, and click **Finish**.
-5. Restart Eclipse when prompted.
+5. Since version 1.0.0 the plugin is PGP-signed. Eclipse asks once whether to trust the signing key
+   *Consetto Cloud ALM Link (https://cloudalmlink.consetto.com) &lt;calmlink@consetto.com&gt;*.
+   Check that its fingerprint is
+   ```
+   A127 CCF4 BD28 AFD4 76C0  D5E8 20BB F269 BAF6 8DBC
+   ```
+   then select it and click **Trust Selected**. Later updates signed with the same key install
+   without asking.
+6. Restart Eclipse when prompted.
 
 ## Configuration
 
