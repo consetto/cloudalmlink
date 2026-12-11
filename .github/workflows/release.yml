@@ -56,8 +56,26 @@ jobs:
 
       # Built against the oldest supported Eclipse, like every published version so far; CI has
       # already built the same commit against the latest one.
-      - name: Build and test
-        run: ./mvnw -B -ntp verify
+      #
+      # The update site is PGP-signed, so Eclipse shows the Consetto key instead of "unsigned
+      # content". Repository secrets: PGP_SECRET_KEY (armored secret key, `gpg --armor
+      # --export-secret-keys <fingerprint>`) and PGP_PASSPHRASE. Without them the release fails
+      # rather than ship unsigned.
+      - name: Build, test and sign
+        env:
+          PGP_SECRET_KEY: ${{ secrets.PGP_SECRET_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}
+        run: |
+          if [ -z "${PGP_SECRET_KEY}" ]; then
+            echo "::error::repository secret PGP_SECRET_KEY is not set"
+            exit 1
+          fi
+          key="${RUNNER_TEMP}/signing-key.asc"
+          (umask 077 && printf '%s\n' "${PGP_SECRET_KEY}" > "${key}")
+          ./mvnw -B -ntp verify -Psign -Dtycho.pgp.signer.bc.secretKeys="${key}"
+          rm -f "${key}"
+          unzip -p com.consetto.adt.cloudalmlink.site/target/repository/artifacts.jar artifacts.xml \
+            | grep -q 'pgp.signatures' || { echo "::error::the update site is not signed"; exit 1; }
 
       - name: Attach to release
         run: |
