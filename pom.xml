@@ -63,8 +63,9 @@
                 <version>${tycho.version}</version>
                 <configuration>
                     <executionEnvironment>JavaSE-21</executionEnvironment>
-                    <!-- The plugin runs on Java 21, but Eclipse 2026-12 bundles require Java 25;
-                         without this the build cannot resolve against newer Eclipse releases. -->
+                    <!-- The plugin runs on Java 21, but Eclipse 2026-12 bundles require Java 25.
+                         Building against such a release therefore needs Maven on Java 25, and
+                         resolution must not be limited to the JavaSE-21 profile. -->
                     <resolveWithExecutionEnvironmentConstraints>false</resolveWithExecutionEnvironmentConstraints>
                 </configuration>
             </plugin>
