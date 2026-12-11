@@ -38,10 +38,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Eclipse 2026-12 and later need Java 25 to resolve; the plugin itself stays on Java 21.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ matrix.eclipse == 'latest' && '25' || '21' }}
           cache: maven
 
       # The wrapper pins Maven 3.9.x: Tycho 5.0.4 fails on Maven 3.10 ("Invalid Collect Request"),
