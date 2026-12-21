@@ -9,9 +9,9 @@ import java.util.function.Function;
 
 import javax.xml.stream.XMLStreamException;
 
+import com.consetto.adt.cloudalmlink.core.CalmProblem;
 import com.consetto.adt.cloudalmlink.core.VersionFeedParser;
 import com.consetto.adt.cloudalmlink.core.VersionList;
-import com.consetto.adt.cloudalmlink.handlers.CalmApiHandler;
 import com.consetto.adt.cloudalmlink.services.ICloudAlmApiService;
 import com.sap.adt.communication.content.ContentHandlerException;
 import com.sap.adt.communication.message.IMessageBody;
@@ -19,46 +19,21 @@ import com.sap.adt.communication.message.IMessageBody;
 /**
  * Holds version/transport data retrieved from ADT.
  * Parses the ATOM+XML versions feed with {@link VersionFeedParser}; {@link #arrange(String)} and
- * {@link #assignFeatures(Function)} then complete it.
+ * {@link #assignFeatures(ICloudAlmApiService, Function)} then complete it.
  */
 public final class VersionData {
 
 	private final List<VersionElement> versions;
-	private final ICloudAlmApiService apiService;
 
 	/**
-	 * Creates a new VersionData instance with the specified API service.
-	 *
-	 * @param apiService The Cloud ALM API service for feature lookup
-	 */
-	public VersionData(ICloudAlmApiService apiService) {
-		this.versions = new ArrayList<>();
-		this.apiService = apiService;
-	}
-
-	/**
-	 * Creates a new VersionData instance with a default API handler.
+	 * Creates a new VersionData instance without versions.
 	 */
 	public VersionData() {
-		this(new CalmApiHandler());
+		this.versions = new ArrayList<>();
 	}
 
 	/**
 	 * Factory method to create and populate VersionData from an ATOM+XML response body.
-	 *
-	 * @param body The message body containing ATOM+XML feed data
-	 * @param apiService The Cloud ALM API service for feature lookup
-	 * @return A new VersionData instance with the parsed versions
-	 */
-	public static VersionData fromMessageBody(IMessageBody body, ICloudAlmApiService apiService) {
-		VersionData data = new VersionData(apiService);
-		data.parseBody(body);
-		return data;
-	}
-
-	/**
-	 * Factory method to create and populate VersionData from an ATOM+XML response body.
-	 * Uses a default API handler.
 	 *
 	 * @param body The message body containing ATOM+XML feed data
 	 * @return A new VersionData instance with the parsed versions
@@ -97,14 +72,24 @@ public final class VersionData {
 	/**
 	 * Assigns Cloud ALM features to the versions. Does nothing if Cloud ALM is not configured.
 	 *
+	 * @param apiService     The Cloud ALM API service of the object's ABAP project
 	 * @param parentResolver Returns the request of a task, or its argument if it is none
 	 */
-	public void assignFeatures(Function<String, String> parentResolver) {
-		if (apiService == null || !apiService.isConfigured()) {
+	public void assignFeatures(ICloudAlmApiService apiService, Function<String, String> parentResolver) {
+		if (!apiService.isConfigured()) {
 			return;
 		}
 		VersionList.assignFeatures(versions, apiService::getFeature, parentResolver);
 		VersionList.markProblem(versions, apiService.getProblem());
+	}
+
+	/**
+	 * Marks the versions as not looked up in Cloud ALM.
+	 *
+	 * @param problem Why they could not be looked up
+	 */
+	public void markProblem(CalmProblem problem) {
+		VersionList.markProblem(versions, problem);
 	}
 
 	/**

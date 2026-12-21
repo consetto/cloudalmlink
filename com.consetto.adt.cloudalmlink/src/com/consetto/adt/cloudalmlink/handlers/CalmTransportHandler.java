@@ -17,7 +17,6 @@ import com.consetto.adt.cloudalmlink.core.AdtResponseParser;
 import com.consetto.adt.cloudalmlink.model.CloudAlmConfig;
 import com.consetto.adt.cloudalmlink.model.FeatureElement;
 import com.consetto.adt.cloudalmlink.services.ICloudAlmApiService;
-import com.consetto.adt.cloudalmlink.services.PreferenceService;
 import com.consetto.adt.cloudalmlink.util.CloudAlmLinkLogger;
 import com.sap.adt.tm.impl.Request;
 
@@ -31,16 +30,6 @@ public class CalmTransportHandler extends AbstractHandler {
 
 	@Override
 	public Object execute(ExecutionEvent event) throws ExecutionException {
-		// Get configuration using service layer
-		CloudAlmConfig config = PreferenceService.getInstance().getCloudAlmConfig();
-
-		if (!config.hasConnectionSettings()) {
-			IWorkbenchWindow window = HandlerUtil.getActiveWorkbenchWindowChecked(event);
-			MessageDialog.openWarning(window.getShell(), "Cloud ALM Link",
-					"Cloud ALM connection is not configured. Please configure tenant and region in preferences.");
-			return null;
-		}
-
 		IWorkbenchWindow window = HandlerUtil.getActiveWorkbenchWindowChecked(event);
 		ITreeSelection selection = (ITreeSelection) window.getSelectionService().getSelection();
 
@@ -50,6 +39,13 @@ public class CalmTransportHandler extends AbstractHandler {
 			closeApiService();
 
 			if (selObject instanceof Request req) {
+				CloudAlmConfig config = ProjectResolver.configToOpen(
+						ProjectResolver.ofRequest(req, selection, HandlerUtil.getActivePart(event)), window.getShell());
+				if (config == null) {
+					return null;
+				}
+				apiService = new CalmApiHandler(config);
+
 				String transportId = req.getNumber();
 				String featureId = getFeatureFromApi(transportId);
 
@@ -68,10 +64,10 @@ public class CalmTransportHandler extends AbstractHandler {
 						MessageDialog.openError(window.getShell(), "Cloud ALM Link",
 								"Could not open browser. Please check the Error Log for details.");
 					}
-				} else if (getApiService().getProblem() != null) {
+				} else if (apiService.getProblem() != null) {
 					MessageDialog.openWarning(window.getShell(), "Cloud ALM Link",
 							"The feature of transport " + transportId + " could not be retrieved: "
-									+ getApiService().getProblem().message() + ".");
+									+ apiService.getProblem().message() + ".");
 				} else {
 					MessageDialog.openInformation(window.getShell(), "Cloud ALM Link",
 							"No feature found for transport " + transportId);
@@ -80,18 +76,6 @@ public class CalmTransportHandler extends AbstractHandler {
 		}
 
 		return null;
-	}
-
-	/**
-	 * Gets or creates the API service instance.
-	 *
-	 * @return The Cloud ALM API service
-	 */
-	private ICloudAlmApiService getApiService() {
-		if (apiService == null) {
-			apiService = new CalmApiHandler();
-		}
-		return apiService;
 	}
 
 	/**
@@ -105,7 +89,7 @@ public class CalmTransportHandler extends AbstractHandler {
 			return null;
 		}
 
-		FeatureElement feature = getApiService().getFeature(transportId);
+		FeatureElement feature = apiService.getFeature(transportId);
 		if (feature != null) {
 			return feature.getDisplayId();
 		}
