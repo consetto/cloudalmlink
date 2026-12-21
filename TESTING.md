@@ -11,6 +11,7 @@ compile the plugin's **own sources** (no copies) and test them directly:
 | `core/VersionUris`: versions and transports endpoints of an object | `core/VersionUrisTest`, `core/CorePatternsTest` |
 | `core/CalmIds`: Cloud ALM IDs in ABAP comments | `core/CalmIdsTest`, `core/CorePatternsTest` |
 | `core/VersionSearch`: the search field of the Cloud ALM Transports view | `core/VersionSearchTest` |
+| `core/ProjectConnection`, `core/SecretInput`: which tenant and secret a project uses | `core/ProjectConnectionTest`, `core/SecretInputTest` |
 | `core/VersionFeedParser`: the ATOM versions feed of an object | `core/VersionFeedParserTest`, feeds in `src/test/resources/feeds/` |
 | `model/BearerToken`, `CloudAlmConfig`, `CloudAlmItemType`, `FeatureElement`, `VersionElement` | `model/*Test` |
 
@@ -45,3 +46,5 @@ the run in the pull request:
 | `CalmCommentScanner` | Ctrl+hover on IDs in `"` and `*` comments; no link on dates |
 | `TransportView` | Search, double-click, Open in Transport Organizer |
 | Preference page | Invalid tenant/region is rejected, secret is masked |
+| Project properties page | Settings survive a restart; switching off returns to the workspace settings; changing the tenant empties the secret field |
+| Two ABAP projects with different tenants | Transport view, Transport Organizer, transport editor and comment links (also with both editors side by side) open the tenant of the right project |

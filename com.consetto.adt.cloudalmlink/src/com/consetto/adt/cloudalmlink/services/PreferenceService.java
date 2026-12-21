@@ -61,14 +61,17 @@ public class PreferenceService implements IPreferenceService {
 
 	@Override
 	public CloudAlmConfig getCloudAlmConfig(IProject project) {
-		return ProjectSettings.read(project).resolve(this::getCloudAlmConfig, PreferenceService::readProjectSecret);
+		return ProjectSettings.read(project).resolve(this::getCloudAlmConfig, PreferenceService::readStoredSecret);
 	}
 
 	/**
-	 * Reads the secret of a project's account. Unlike {@link #getClientSecret()} it never returns the
+	 * Reads the secret stored for an account, for project settings. Unlike {@link #getClientSecret()} it never returns the
 	 * plain-text secret of an older version: that one belongs to the workspace's tenant.
+	 *
+	 * @param account The account, see {@link CloudAlmConfig#secretAccount}
+	 * @return The secret, or empty if none is stored or it cannot be read
 	 */
-	private static String readProjectSecret(String account) {
+	public static String readStoredSecret(String account) {
 		try {
 			return SecretStore.read(account);
 		} catch (StorageException | IOException e) {

@@ -4,13 +4,14 @@ import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ProjectScope;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.preferences.IEclipsePreferences;
+import org.osgi.service.prefs.BackingStoreException;
 
 import com.consetto.adt.cloudalmlink.CloudAlmLinkConstants;
 import com.consetto.adt.cloudalmlink.core.ProjectConnection;
 
 /**
- * Reads the Cloud ALM connection of an ABAP project from the project's preferences (its .settings
- * folder). The client secret is not part of them; it is only ever in {@link SecretStore}.
+ * Reads and writes the Cloud ALM connection of an ABAP project in the project's preferences (its
+ * .settings folder). The client secret is not part of them; it is only ever in {@link SecretStore}.
  */
 public final class ProjectSettings {
 
@@ -35,6 +36,26 @@ public final class ProjectSettings {
 		IEclipsePreferences node = node(project);
 		return new ProjectConnection(node.getBoolean(ENABLED, false), node.get(TENANT, ""), node.get(REGION, ""),
 				node.get(CLIENT_ID, ""));
+	}
+
+	/**
+	 * Saves the connection of a project. A project that never had one is left untouched.
+	 *
+	 * @param project    The open project
+	 * @param connection The connection
+	 * @throws BackingStoreException If the project's preferences cannot be written
+	 */
+	public static void write(IProject project, ProjectConnection connection) throws BackingStoreException {
+		ProjectConnection saved = read(project);
+		if (connection.equals(saved) || !connection.enabled() && saved.equals(ProjectConnection.NONE)) {
+			return;
+		}
+		IEclipsePreferences node = node(project);
+		node.putBoolean(ENABLED, connection.enabled());
+		node.put(TENANT, connection.tenant());
+		node.put(REGION, connection.region());
+		node.put(CLIENT_ID, connection.clientId());
+		node.flush();
 	}
 
 	/**
