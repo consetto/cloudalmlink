@@ -100,14 +100,30 @@ public final class ProjectResolver {
 					"Could not determine the ABAP project, so it is not clear which Cloud ALM tenant to open.");
 			return null;
 		}
+		if (project != null && !project.isAccessible()) {
+			MessageDialog.openWarning(shell, TITLE, "The ABAP project " + project.getName()
+					+ " is closed or was deleted, so it is not clear which Cloud ALM tenant to open.");
+			return null;
+		}
 		CloudAlmConfig config = PreferenceService.getInstance().getCloudAlmConfig(project);
 		if (config.hasConnectionSettings()) {
 			return config;
 		}
-		MessageDialog.openWarning(shell, TITLE, ProjectSettings.read(project).enabled()
-				? "The Cloud ALM settings of the ABAP project " + project.getName()
-						+ " are incomplete. Please enter tenant and region in the project properties."
-				: "Cloud ALM connection is not configured. Please configure tenant and region in preferences.");
+		MessageDialog.openWarning(shell, TITLE, incompleteSettings(project, "tenant and region"));
 		return null;
+	}
+
+	/**
+	 * Tells the user which settings are incomplete: those of the project or those of the workspace.
+	 *
+	 * @param project The project, or null
+	 * @param missing What to enter, e.g. "tenant and region"
+	 * @return The message
+	 */
+	static String incompleteSettings(IProject project, String missing) {
+		return ProjectSettings.read(project).enabled()
+				? "The Cloud ALM settings of the ABAP project " + project.getName() + " are incomplete. Please enter "
+						+ missing + " in the project properties."
+				: "Cloud ALM connection is not configured. Please configure " + missing + " in preferences.";
 	}
 }

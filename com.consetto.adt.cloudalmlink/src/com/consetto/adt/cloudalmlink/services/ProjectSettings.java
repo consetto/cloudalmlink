@@ -27,11 +27,15 @@ public final class ProjectSettings {
 	 * Reads the connection of a project.
 	 *
 	 * @param project The project, or null
-	 * @return The connection; {@link ProjectConnection#NONE} if there is no open project
+	 * @return The connection; {@link ProjectConnection#NONE} without a project,
+	 *         {@link ProjectConnection#UNREADABLE} if the project is closed or deleted
 	 */
 	public static ProjectConnection read(IProject project) {
-		if (project == null || !project.isAccessible()) {
+		if (project == null) {
 			return ProjectConnection.NONE;
+		}
+		if (!project.isAccessible()) {
+			return ProjectConnection.UNREADABLE;
 		}
 		IEclipsePreferences node = node(project);
 		return new ProjectConnection(node.getBoolean(ENABLED, false), node.get(TENANT, ""), node.get(REGION, ""),
@@ -65,7 +69,7 @@ public final class ProjectSettings {
 	 */
 	public static boolean isAnyEnabled() {
 		for (IProject project : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
-			if (read(project).enabled()) {
+			if (project.isAccessible() && read(project).enabled()) {
 				return true;
 			}
 		}

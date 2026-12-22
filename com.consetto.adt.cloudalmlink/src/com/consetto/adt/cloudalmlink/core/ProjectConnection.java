@@ -19,6 +19,12 @@ public record ProjectConnection(boolean enabled, String tenant, String region, S
 	/** A project that uses the workspace settings. */
 	public static final ProjectConnection NONE = new ProjectConnection(false, "", "", "");
 
+	/**
+	 * A closed or deleted project. Whether it has its own connection is not known, so it counts as
+	 * incomplete and never gets the workspace settings.
+	 */
+	public static final ProjectConnection UNREADABLE = new ProjectConnection(true, "", "", "");
+
 	public ProjectConnection {
 		tenant = clean(tenant);
 		region = clean(region);
