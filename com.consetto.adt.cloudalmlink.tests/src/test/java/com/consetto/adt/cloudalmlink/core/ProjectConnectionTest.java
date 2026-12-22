@@ -78,6 +78,14 @@ class ProjectConnectionTest {
 	}
 
 	@Test
+	@DisplayName("should not use the workspace settings for a project that cannot be read")
+	void shouldNotFallBackForUnreadableProject() {
+		CloudAlmConfig config = ProjectConnection.UNREADABLE.resolve(NOT_ASKED, NO_LOOKUP);
+
+		assertThat(config.hasConnectionSettings()).isFalse();
+	}
+
+	@Test
 	@DisplayName("should accept missing values")
 	void shouldAcceptMissingValues() {
 		assertThat(new ProjectConnection(false, null, null, null)).isEqualTo(ProjectConnection.NONE);

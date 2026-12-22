@@ -6,6 +6,7 @@ import java.net.URL;
 import org.eclipse.core.commands.AbstractHandler;
 import org.eclipse.core.commands.ExecutionEvent;
 import org.eclipse.core.commands.ExecutionException;
+import org.eclipse.core.resources.IProject;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.viewers.ITreeSelection;
 import org.eclipse.ui.IWorkbenchWindow;
@@ -39,8 +40,8 @@ public class CalmTransportHandler extends AbstractHandler {
 			closeApiService();
 
 			if (selObject instanceof Request req) {
-				CloudAlmConfig config = ProjectResolver.configToOpen(
-						ProjectResolver.ofRequest(req, selection, HandlerUtil.getActivePart(event)), window.getShell());
+				IProject project = ProjectResolver.ofRequest(req, selection, HandlerUtil.getActivePart(event));
+				CloudAlmConfig config = ProjectResolver.configToOpen(project, window.getShell());
 				if (config == null) {
 					return null;
 				}
@@ -64,6 +65,11 @@ public class CalmTransportHandler extends AbstractHandler {
 						MessageDialog.openError(window.getShell(), "Cloud ALM Link",
 								"Could not open browser. Please check the Error Log for details.");
 					}
+				} else if (!apiService.isConfigured()) {
+					// Cloud ALM was not asked, so "no feature" would be wrong
+					MessageDialog.openWarning(window.getShell(), "Cloud ALM Link",
+							"The feature of transport " + transportId + " could not be retrieved. "
+									+ ProjectResolver.incompleteSettings(project, "client ID and client secret"));
 				} else if (apiService.getProblem() != null) {
 					MessageDialog.openWarning(window.getShell(), "Cloud ALM Link",
 							"The feature of transport " + transportId + " could not be retrieved: "
