@@ -1,5 +1,7 @@
 package com.consetto.adt.cloudalmlink.services;
 
+import org.eclipse.core.resources.IProject;
+
 import com.consetto.adt.cloudalmlink.model.CloudAlmConfig;
 
 /**
@@ -9,11 +11,20 @@ import com.consetto.adt.cloudalmlink.model.CloudAlmConfig;
 public interface IPreferenceService {
 
 	/**
-	 * Gets the current Cloud ALM configuration from preferences.
+	 * Gets the Cloud ALM configuration of the workspace from preferences.
 	 *
 	 * @return The configuration, never null (but may have empty fields)
 	 */
 	CloudAlmConfig getCloudAlmConfig();
+
+	/**
+	 * Gets the Cloud ALM configuration to use for an ABAP project: its own if it has one, otherwise
+	 * that of the workspace.
+	 *
+	 * @param project The project, or null for the workspace
+	 * @return The configuration, never null (but may have empty fields)
+	 */
+	CloudAlmConfig getCloudAlmConfig(IProject project);
 
 	/**
 	 * Checks if demo mode is enabled.

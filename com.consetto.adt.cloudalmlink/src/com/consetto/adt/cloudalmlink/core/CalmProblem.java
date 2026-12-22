@@ -13,6 +13,9 @@ public enum CalmProblem {
 	/** Cloud ALM could not be reached: wrong tenant or region, no network, VPN, timeout. */
 	CONNECTION("Cloud ALM not reachable"),
 
+	/** The ABAP project has its own Cloud ALM settings, but they are incomplete. */
+	PROJECT_SETTINGS("Check Cloud ALM settings in the ABAP project's properties"),
+
 	/** Any other answer; the Error Log has the details. */
 	ERROR("Cloud ALM error, see Error Log");
 
