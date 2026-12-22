@@ -26,6 +26,7 @@ import org.eclipse.ui.dialogs.ElementListSelectionDialog;
 import org.eclipse.ui.dialogs.PreferencesUtil;
 import org.eclipse.ui.model.WorkbenchLabelProvider;
 
+import com.consetto.adt.cloudalmlink.core.SecretInput;
 import com.consetto.adt.cloudalmlink.model.CloudAlmConfig;
 import com.consetto.adt.cloudalmlink.services.PreferenceService;
 import com.consetto.adt.cloudalmlink.util.CloudAlmLinkLogger;
@@ -47,7 +48,7 @@ public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements 
 	private StringFieldEditor tenantEditor;
 	private StringFieldEditor regionEditor;
 	private StringFieldEditor clientIdEditor;
-	private StringFieldEditor secretEditor;
+	private SecretFieldEditor secretEditor;
 
 	public CloudAlmPeferencePage() {
 		super(GRID);
@@ -108,6 +109,9 @@ public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements 
 		// Do not show the secret on screen (screen sharing, screenshots)
 		secretEditor.getTextControl(getFieldEditorParent()).setEchoChar('*');
 		addField(secretEditor);
+		for (StringFieldEditor editor : new StringFieldEditor[] { tenantEditor, regionEditor, clientIdEditor }) {
+			editor.getTextControl(getFieldEditorParent()).addModifyListener(e -> secretEditor.accountChanged());
+		}
 		addField(new BooleanFieldEditor(PreferenceConstants.P_DEMO, "Enable Demo Mode", getFieldEditorParent()));
 	}
 
@@ -130,40 +134,116 @@ public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements 
 	 */
 	private void testConnection() {
 		CloudAlmConfig config = new CloudAlmConfig(tenantEditor.getStringValue(), regionEditor.getStringValue(),
-				clientIdEditor.getStringValue(), secretEditor.getStringValue());
+				clientIdEditor.getStringValue(), secretEditor.secretToTest());
 		ConnectionTest.run(getShell(), config);
+	}
+
+	/** The account the values on the page belong to. */
+	private String account() {
+		return CloudAlmConfig.secretAccount(tenantEditor.getStringValue(), regionEditor.getStringValue(),
+				clientIdEditor.getStringValue());
+	}
+
+	@Override
+	public boolean performOk() {
+		if (secretEditor == null) {
+			return super.performOk(); // The page was never shown
+		}
+		if (!secretEditor.confirmRemoval()) {
+			return false;
+		}
+		secretEditor.discardPlainSecretOfOldAccount();
+		boolean saved = super.performOk();
+		if (saved) {
+			secretEditor.reloadIfChanged();
+		}
+		return saved;
 	}
 
 	/**
 	 * Edits the client secret in Eclipse Secure Storage instead of the plain-text preference store.
+	 * The secret is only written if the user edited it, and never moves on to another account.
 	 */
 	private class SecretFieldEditor extends StringFieldEditor {
 
+		private SecretInput secret = SecretInput.stored("", "");
+		/** True while the page itself fills the field. */
+		private boolean filling;
+
 		SecretFieldEditor(String name, String labelText, Composite parent) {
 			super(name, labelText, parent);
+			getTextControl().addModifyListener(e -> {
+				if (!filling) {
+					secret = secret.typed(getTextControl().getText());
+				}
+			});
 		}
 
+		/** Runs after the other fields are loaded, so the account is the saved one. */
 		@Override
 		protected void doLoad() {
-			Text text = getTextControl();
-			if (text != null) {
-				text.setText(PreferenceService.getInstance().getClientSecret());
-			}
+			secret = SecretInput.stored(account(), PreferenceService.getInstance().getClientSecret());
+			showSecret();
 		}
 
+		/** The defaults have no account, so no secret either; the stored one is left alone. */
 		@Override
 		protected void doLoadDefault() {
-			Text text = getTextControl();
-			if (text != null) {
-				text.setText("");
-			}
+			accountChanged();
 			valueChanged();
 		}
 
-		/** Always writes Secure Storage; the default handling would only reset the plain preference. */
+		void accountChanged() {
+			secret = secret.forAccount(account());
+			showSecret();
+		}
+
+		private void showSecret() {
+			Text text = getTextControl();
+			if (text == null || text.getText().equals(secret.text())) {
+				return;
+			}
+			filling = true;
+			try {
+				text.setText(secret.text());
+			} finally {
+				filling = false;
+			}
+		}
+
+		/** An empty field for a changed account means: use the secret that is stored for it, if any. */
+		String secretToTest() {
+			return secret.isUnknown() ? PreferenceService.readStoredSecret(account()) : secret.text();
+		}
+
+		boolean confirmRemoval() {
+			return !secret.needsSaving() || !secret.text().isEmpty()
+					|| PreferenceService.readStoredSecret(account()).isEmpty()
+					|| SecretRemoval.confirm(getShell(), account(), null);
+		}
+
+		/**
+		 * A plain-text secret that Secure Storage could not take over belongs to the account saved so
+		 * far. It would move to the new account if it were still there once that one is saved.
+		 */
+		void discardPlainSecretOfOldAccount() {
+			if (secret.isUnknown()) {
+				getPreferenceStore().setToDefault(getPreferenceName());
+			}
+		}
+
+		void reloadIfChanged() {
+			if (secret.needsSaving() || secret.isUnknown()) {
+				load();
+			}
+		}
+
+		/** Writes Secure Storage; the default handling would only reset the plain preference. */
 		@Override
 		public void store() {
-			doStore();
+			if (secret.needsSaving()) {
+				doStore();
+			}
 		}
 
 		@Override
