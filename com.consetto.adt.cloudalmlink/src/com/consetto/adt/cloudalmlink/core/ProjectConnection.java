@@ -47,10 +47,18 @@ public record ProjectConnection(boolean enabled, String tenant, String region, S
 		if (!enabled) {
 			return workspace.get();
 		}
-		boolean canHaveSecret = CloudAlmConfig.isHostLabel(tenant) && CloudAlmConfig.isHostLabel(region)
-				&& !clientId.isEmpty();
-		String secret = canHaveSecret ? secretLookup.apply(CloudAlmConfig.secretAccount(tenant, region, clientId)) : "";
+		String secret = hasAccount() ? secretLookup.apply(account()) : "";
 		return new CloudAlmConfig(tenant, region, clientId, secret);
+	}
+
+	/** @return The account the client secret belongs to, see {@link CloudAlmConfig#secretAccount} */
+	public String account() {
+		return CloudAlmConfig.secretAccount(tenant, region, clientId);
+	}
+
+	/** @return true if tenant, region and client ID are complete and valid, so a secret can belong to them */
+	public boolean hasAccount() {
+		return CloudAlmConfig.isHostLabel(tenant) && CloudAlmConfig.isHostLabel(region) && !clientId.isEmpty();
 	}
 
 	private static String clean(String value) {

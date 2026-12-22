@@ -1,28 +1,37 @@
 package com.consetto.adt.cloudalmlink.preferences;
 
 import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
+import java.util.Arrays;
 
-import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.resources.IProject;
 import org.eclipse.equinox.security.storage.StorageException;
 import org.eclipse.jface.dialogs.MessageDialog;
-import org.eclipse.jface.dialogs.ProgressMonitorDialog;
+import org.eclipse.jface.layout.GridDataFactory;
+import org.eclipse.jface.layout.GridLayoutFactory;
 import org.eclipse.jface.preference.BooleanFieldEditor;
 import org.eclipse.jface.preference.FieldEditorPreferencePage;
 import org.eclipse.jface.preference.StringFieldEditor;
+import org.eclipse.jface.window.Window;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionListener;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Link;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchPreferencePage;
+import org.eclipse.ui.dialogs.ElementListSelectionDialog;
+import org.eclipse.ui.dialogs.PreferencesUtil;
+import org.eclipse.ui.model.WorkbenchLabelProvider;
 
-import com.consetto.adt.cloudalmlink.handlers.CalmApiHandler;
 import com.consetto.adt.cloudalmlink.model.CloudAlmConfig;
 import com.consetto.adt.cloudalmlink.services.PreferenceService;
 import com.consetto.adt.cloudalmlink.util.CloudAlmLinkLogger;
+import com.sap.adt.project.AdtCoreProjectServiceFactory;
+import com.sap.adt.project.IAdtCoreProject;
+import com.sap.adt.project.IAdtCoreProjectService;
 
 /**
  * Preference page for configuring Cloud ALM connection settings.
@@ -30,6 +39,11 @@ import com.consetto.adt.cloudalmlink.util.CloudAlmLinkLogger;
  */
 public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements IWorkbenchPreferencePage {
 
+	/** The page id in plugin.xml */
+	static final String ID = "com.consetto.adt.cloudalmlink.preferences.CloudAlmPeferencePage";
+
+	private Link projectLink;
+	private boolean linkHidden;
 	private StringFieldEditor tenantEditor;
 	private StringFieldEditor regionEditor;
 	private StringFieldEditor clientIdEditor;
@@ -38,7 +52,48 @@ public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements 
 	public CloudAlmPeferencePage() {
 		super(GRID);
 		setPreferenceStore(PreferenceService.getInstance().getPreferenceStore());
-		setDescription("Please enter tenant and region from Cloud ALM: https://tenant.region.alm.cloud.sap");
+		setDescription("Used by all ABAP projects without their own settings.\n"
+				+ "Please enter tenant and region from Cloud ALM: https://tenant.region.alm.cloud.sap");
+	}
+
+	@Override
+	protected Control createContents(Composite parent) {
+		Composite page = new Composite(parent, SWT.NONE);
+		GridLayoutFactory.fillDefaults().applyTo(page);
+		projectLink = new Link(page, SWT.NONE);
+		projectLink.setText("<a>Configure Project Settings...</a>");
+		GridDataFactory.fillDefaults().align(SWT.END, SWT.CENTER).applyTo(projectLink);
+		projectLink.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> openProjectSettings()));
+		projectLink.setVisible(!linkHidden);
+		GridDataFactory.fillDefaults().grab(true, true).applyTo(super.createContents(page));
+		return page;
+	}
+
+	@Override
+	public void applyData(Object data) {
+		super.applyData(data);
+		if (data == CloudAlmPropertyPage.NO_LINK) {
+			linkHidden = true;
+			if (projectLink != null) {
+				projectLink.setVisible(false);
+			}
+		}
+	}
+
+	/** Lets the user choose an ABAP project and opens its Cloud ALM settings. */
+	private void openProjectSettings() {
+		ElementListSelectionDialog dialog = new ElementListSelectionDialog(getShell(), new WorkbenchLabelProvider());
+		dialog.setTitle("Configure Project Settings");
+		dialog.setMessage("Select the ABAP project to configure:");
+		dialog.setEmptyListMessage("There are no open ABAP projects in this workspace.");
+		IAdtCoreProjectService projects = AdtCoreProjectServiceFactory.createCoreProjectService();
+		dialog.setElements(Arrays.stream(projects.getAvailableAdtCoreProjects())
+				.filter(project -> projects.isAdtProjectWithNature(project, IAdtCoreProject.ABAP_PROJECT_NATURE))
+				.toArray());
+		if (dialog.open() == Window.OK && dialog.getFirstResult() instanceof IProject project) {
+			PreferencesUtil.createPropertyDialogOn(getShell(), project, CloudAlmPropertyPage.ID,
+					new String[] { CloudAlmPropertyPage.ID }, CloudAlmPropertyPage.NO_LINK).open();
+		}
 	}
 
 	@Override
@@ -76,28 +131,7 @@ public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements 
 	private void testConnection() {
 		CloudAlmConfig config = new CloudAlmConfig(tenantEditor.getStringValue(), regionEditor.getStringValue(),
 				clientIdEditor.getStringValue(), secretEditor.getStringValue());
-		String[] failure = new String[1];
-		try {
-			new ProgressMonitorDialog(getShell()).run(true, false, monitor -> {
-				monitor.beginTask("Connecting to Cloud ALM...", IProgressMonitor.UNKNOWN);
-				try (CalmApiHandler handler = new CalmApiHandler(config)) {
-					failure[0] = handler.testConnection();
-				}
-				monitor.done();
-			});
-		} catch (InvocationTargetException e) {
-			CloudAlmLinkLogger.logError("Cloud ALM connection test failed", e.getCause());
-			failure[0] = "The test failed: " + e.getCause();
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-			return;
-		}
-		if (failure[0] == null) {
-			MessageDialog.openInformation(getShell(), "Cloud ALM Link", "Connected to " + config.baseUrl()
-					+ ".\n\nClient ID and client secret are valid, and the Features API answers.");
-		} else {
-			MessageDialog.openWarning(getShell(), "Cloud ALM Link", failure[0]);
-		}
+		ConnectionTest.run(getShell(), config);
 	}
 
 	/**
