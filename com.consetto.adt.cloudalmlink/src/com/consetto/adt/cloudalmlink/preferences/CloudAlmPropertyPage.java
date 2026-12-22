@@ -1,6 +1,8 @@
 package com.consetto.adt.cloudalmlink.preferences;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
@@ -38,12 +40,17 @@ public class CloudAlmPropertyPage extends PropertyPage {
 	/** The page id in plugin.xml */
 	static final String ID = "com.consetto.adt.cloudalmlink.preferences.CloudAlmPropertyPage";
 
+	/** Page data that hides the link to the other settings page, because that one opened this page. */
+	static final Object NO_LINK = new Object();
+
 	private Button enabledButton;
 	private Text tenantText;
 	private Text regionText;
 	private Text clientIdText;
 	private Text secretText;
 	private Label hint;
+	private Link workspaceLink;
+	private boolean linkHidden;
 
 	/** The project's own values; kept while the workspace settings are shown instead. */
 	private ProjectConnection own;
@@ -59,10 +66,12 @@ public class CloudAlmPropertyPage extends PropertyPage {
 		enabledButton = new Button(page, SWT.CHECK);
 		enabledButton.setText("Enable project specific settings");
 		enabledButton.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> switchSettings()));
-		Link workspaceLink = new Link(page, SWT.NONE);
+		workspaceLink = new Link(page, SWT.NONE);
 		workspaceLink.setText("<a>Configure Workspace Settings...</a>");
 		GridDataFactory.fillDefaults().align(SWT.END, SWT.CENTER).grab(true, false).applyTo(workspaceLink);
 		workspaceLink.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> openWorkspaceSettings()));
+
+		workspaceLink.setVisible(!linkHidden);
 
 		tenantText = createField(page, "Tenant:", SWT.NONE);
 		regionText = createField(page, "Region:", SWT.NONE);
@@ -74,10 +83,21 @@ public class CloudAlmPropertyPage extends PropertyPage {
 		GridDataFactory.fillDefaults().span(2, 1).grab(true, false).hint(300, SWT.DEFAULT).indent(0, 5).applyTo(hint);
 
 		own = ProjectSettings.read(getProject());
-		secret = SecretInput.stored(account(own), own.enabled() ? storedSecret(own) : "");
+		secret = SecretInput.stored(own.account(), own.enabled() ? storedSecret(own) : "");
 		enabledButton.setSelection(own.enabled());
 		showSettings();
 		return page;
+	}
+
+	@Override
+	public void applyData(Object data) {
+		super.applyData(data);
+		if (data == NO_LINK) {
+			linkHidden = true;
+			if (workspaceLink != null) {
+				workspaceLink.setVisible(false);
+			}
+		}
 	}
 
 	private Text createField(Composite page, String label, int style) {
@@ -103,11 +123,15 @@ public class CloudAlmPropertyPage extends PropertyPage {
 			// Nothing entered yet: start from the workspace settings that applied until now
 			CloudAlmConfig workspace = PreferenceService.getInstance().getCloudAlmConfig();
 			own = new ProjectConnection(true, workspace.tenant(), workspace.region(), workspace.clientId());
-			secret = SecretInput.stored(account(own), workspace.clientSecret());
+			String stored = storedSecret(own);
+			// The workspace may still use a plain-text secret that Secure Storage could not take over
+			secret = workspace.clientSecret().isEmpty() || workspace.clientSecret().equals(stored) || !own.hasAccount()
+					? SecretInput.stored(own.account(), stored)
+					: SecretInput.unsaved(own.account(), workspace.clientSecret());
 		} else {
 			own = new ProjectConnection(enabled, own.tenant(), own.region(), own.clientId());
-			if (enabled && !secret.isTyped()) {
-				secret = SecretInput.stored(account(own), storedSecret(own));
+			if (enabled && !secret.needsSaving()) {
+				secret = SecretInput.stored(own.account(), storedSecret(own));
 			}
 		}
 		showSettings();
@@ -144,7 +168,7 @@ public class CloudAlmPropertyPage extends PropertyPage {
 			secret = secret.typed(secretText.getText());
 		} else {
 			own = new ProjectConnection(true, tenantText.getText(), regionText.getText(), clientIdText.getText());
-			secret = secret.forAccount(account(own));
+			secret = secret.forAccount(own.account());
 			if (!secretText.getText().equals(secret.text())) {
 				filling = true;
 				try {
@@ -187,8 +211,8 @@ public class CloudAlmPropertyPage extends PropertyPage {
 
 	private void openWorkspaceSettings() {
 		PreferencesUtil.createPreferenceDialogOn(getShell(), CloudAlmPeferencePage.ID,
-				new String[] { CloudAlmPeferencePage.ID }, null).open();
-		if (!own.enabled()) {
+				new String[] { CloudAlmPeferencePage.ID }, NO_LINK).open();
+		if (!own.enabled() && !tenantText.isDisposed()) {
 			showSettings();
 		}
 	}
@@ -206,10 +230,14 @@ public class CloudAlmPropertyPage extends PropertyPage {
 		if (enabledButton == null) {
 			return true; // The page was never shown
 		}
+		boolean saveSecret = own.enabled() && own.hasAccount() && secret.needsSaving();
+		if (saveSecret && secret.text().isEmpty() && !storedSecret(own).isEmpty() && !confirmRemoval()) {
+			return false;
+		}
 		try {
 			// First the secret: if it cannot be stored, the page stays open with what the user typed
-			if (own.enabled() && own.hasAccount() && secret.isTyped()) {
-				SecretStore.write(account(own), secret.text());
+			if (saveSecret) {
+				SecretStore.write(own.account(), secret.text());
 			}
 			ProjectSettings.write(getProject(), own);
 		} catch (StorageException | IOException e) {
@@ -225,18 +253,32 @@ public class CloudAlmPropertyPage extends PropertyPage {
 			return false;
 		}
 		if (own.enabled()) {
-			secret = SecretInput.stored(account(own), storedSecret(own));
+			secret = SecretInput.stored(own.account(), storedSecret(own));
 			showSettings();
 		}
 		return true;
 	}
 
-	private IProject getProject() {
-		return Adapters.adapt(getElement(), IProject.class);
+	/** Asks before removing a secret that the workspace or another project uses as well. */
+	private boolean confirmRemoval() {
+		List<String> users = new ArrayList<>();
+		PreferenceService workspace = PreferenceService.getInstance();
+		if (own.account().equals(CloudAlmConfig.secretAccount(workspace.getTenant(), workspace.getRegion(),
+				workspace.getClientId()))) {
+			users.add("the workspace settings");
+		}
+		for (IProject project : ProjectSettings.findUsing(own.account())) {
+			if (!project.equals(getProject())) {
+				users.add("project " + project.getName());
+			}
+		}
+		return users.isEmpty() || MessageDialog.openConfirm(getShell(), "Cloud ALM Link",
+				"The same tenant, region and client ID are also used by " + String.join(", ", users)
+						+ ". Removing the client secret removes it there as well.\n\nRemove it?");
 	}
 
-	private static String account(ProjectConnection connection) {
-		return CloudAlmConfig.secretAccount(connection.tenant(), connection.region(), connection.clientId());
+	private IProject getProject() {
+		return Adapters.adapt(getElement(), IProject.class);
 	}
 
 	private static String storedSecret(ProjectConnection connection) {

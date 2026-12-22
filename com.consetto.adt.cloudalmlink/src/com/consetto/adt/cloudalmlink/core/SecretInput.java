@@ -10,13 +10,16 @@ public final class SecretInput {
 
 	private final String storedAccount;
 	private final String storedSecret;
+	/** Whether the storage does not hold storedSecret yet. */
+	private final boolean unsaved;
 	private final String account;
 	/** What the user typed, or null if the field was left alone. */
 	private final String typed;
 
-	private SecretInput(String storedAccount, String storedSecret, String account, String typed) {
+	private SecretInput(String storedAccount, String storedSecret, boolean unsaved, String account, String typed) {
 		this.storedAccount = storedAccount;
 		this.storedSecret = storedSecret;
+		this.unsaved = unsaved;
 		this.account = account;
 		this.typed = typed;
 	}
@@ -29,17 +32,34 @@ public final class SecretInput {
 	 * @return The input
 	 */
 	public static SecretInput stored(String account, String secret) {
-		return new SecretInput(account, secret == null ? "" : secret, account, null);
+		return new SecretInput(account, secret == null ? "" : secret, false, account, null);
+	}
+
+	/**
+	 * Starts with a secret that belongs to an account but is not in the storage yet.
+	 *
+	 * @param account The account, see CloudAlmConfig#secretAccount
+	 * @param secret  Its secret
+	 * @return The input
+	 */
+	public static SecretInput unsaved(String account, String secret) {
+		return new SecretInput(account, secret, true, account, null);
 	}
 
 	/** @return The input after the user edited the secret */
 	public SecretInput typed(String text) {
-		return new SecretInput(storedAccount, storedSecret, account, text);
+		return new SecretInput(storedAccount, storedSecret, unsaved, account, text);
 	}
 
-	/** @return The input after the user edited the tenant, region or client ID */
+	/**
+	 * An emptied field asks to remove the secret of the account it was emptied for, so it does not
+	 * carry over to another account.
+	 *
+	 * @return The input after the user edited the tenant, region or client ID
+	 */
 	public SecretInput forAccount(String newAccount) {
-		return new SecretInput(storedAccount, storedSecret, newAccount, typed);
+		boolean removal = typed != null && typed.isEmpty() && !newAccount.equals(account);
+		return new SecretInput(storedAccount, storedSecret, unsaved, newAccount, removal ? null : typed);
 	}
 
 	/** @return What the secret field shows */
@@ -50,9 +70,14 @@ public final class SecretInput {
 		return account.equals(storedAccount) ? storedSecret : "";
 	}
 
-	/** @return true if the user edited the secret, so it has to be saved; empty then removes it */
+	/** @return true if the user edited the secret */
 	public boolean isTyped() {
 		return typed != null;
+	}
+
+	/** @return true if the shown secret has to be saved for the account; an empty one removes it */
+	public boolean needsSaving() {
+		return typed != null || unsaved && account.equals(storedAccount);
 	}
 
 	/** @return true if the account was changed and no secret entered, so one may already be stored */

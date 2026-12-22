@@ -42,6 +42,8 @@ public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements 
 	/** The page id in plugin.xml */
 	static final String ID = "com.consetto.adt.cloudalmlink.preferences.CloudAlmPeferencePage";
 
+	private Link projectLink;
+	private boolean linkHidden;
 	private StringFieldEditor tenantEditor;
 	private StringFieldEditor regionEditor;
 	private StringFieldEditor clientIdEditor;
@@ -58,12 +60,24 @@ public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements 
 	protected Control createContents(Composite parent) {
 		Composite page = new Composite(parent, SWT.NONE);
 		GridLayoutFactory.fillDefaults().applyTo(page);
-		Link projectLink = new Link(page, SWT.NONE);
+		projectLink = new Link(page, SWT.NONE);
 		projectLink.setText("<a>Configure Project Settings...</a>");
 		GridDataFactory.fillDefaults().align(SWT.END, SWT.CENTER).applyTo(projectLink);
 		projectLink.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> openProjectSettings()));
+		projectLink.setVisible(!linkHidden);
 		GridDataFactory.fillDefaults().grab(true, true).applyTo(super.createContents(page));
 		return page;
+	}
+
+	@Override
+	public void applyData(Object data) {
+		super.applyData(data);
+		if (data == CloudAlmPropertyPage.NO_LINK) {
+			linkHidden = true;
+			if (projectLink != null) {
+				projectLink.setVisible(false);
+			}
+		}
 	}
 
 	/** Lets the user choose an ABAP project and opens its Cloud ALM settings. */
@@ -78,7 +92,7 @@ public class CloudAlmPeferencePage extends FieldEditorPreferencePage implements 
 				.toArray());
 		if (dialog.open() == Window.OK && dialog.getFirstResult() instanceof IProject project) {
 			PreferencesUtil.createPropertyDialogOn(getShell(), project, CloudAlmPropertyPage.ID,
-					new String[] { CloudAlmPropertyPage.ID }, null).open();
+					new String[] { CloudAlmPropertyPage.ID }, CloudAlmPropertyPage.NO_LINK).open();
 		}
 	}
 

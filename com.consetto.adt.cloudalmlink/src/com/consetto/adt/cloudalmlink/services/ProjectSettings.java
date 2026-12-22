@@ -1,5 +1,8 @@
 package com.consetto.adt.cloudalmlink.services;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ProjectScope;
 import org.eclipse.core.resources.ResourcesPlugin;
@@ -8,6 +11,7 @@ import org.osgi.service.prefs.BackingStoreException;
 
 import com.consetto.adt.cloudalmlink.CloudAlmLinkConstants;
 import com.consetto.adt.cloudalmlink.core.ProjectConnection;
+import com.consetto.adt.cloudalmlink.model.CloudAlmConfig;
 
 /**
  * Reads and writes the Cloud ALM connection of an ABAP project in the project's preferences (its
@@ -55,11 +59,46 @@ public final class ProjectSettings {
 			return;
 		}
 		IEclipsePreferences node = node(project);
+		put(node, connection);
+		try {
+			node.flush();
+		} catch (BackingStoreException e) {
+			// Otherwise the unsaved values would be used, and saving again would find nothing to do
+			put(node, saved);
+			throw e;
+		}
+	}
+
+	private static void put(IEclipsePreferences node, ProjectConnection connection) {
+		if (connection.equals(ProjectConnection.NONE)) {
+			for (String key : new String[] { ENABLED, TENANT, REGION, CLIENT_ID }) {
+				node.remove(key);
+			}
+			return;
+		}
 		node.putBoolean(ENABLED, connection.enabled());
 		node.put(TENANT, connection.tenant());
 		node.put(REGION, connection.region());
 		node.put(CLIENT_ID, connection.clientId());
-		node.flush();
+	}
+
+	/**
+	 * Finds the open projects whose own connection uses an account, and so its client secret.
+	 *
+	 * @param account The account, see {@link CloudAlmConfig#secretAccount}
+	 * @return The projects
+	 */
+	public static List<IProject> findUsing(String account) {
+		List<IProject> projects = new ArrayList<>();
+		for (IProject project : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
+			if (project.isAccessible()) {
+				ProjectConnection connection = read(project);
+				if (connection.enabled() && connection.account().equals(account)) {
+					projects.add(project);
+				}
+			}
+		}
+		return projects;
 	}
 
 	/**

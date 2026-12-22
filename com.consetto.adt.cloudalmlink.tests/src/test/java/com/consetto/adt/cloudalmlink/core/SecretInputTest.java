@@ -50,11 +50,40 @@ class SecretInputTest {
 	}
 
 	@Test
+	@DisplayName("should not remove the secret of another account after the field was emptied")
+	void shouldNotCarryRemovalOver() {
+		SecretInput other = stored.typed("").forAccount("customer-b.eu10 client");
+
+		assertThat(other.needsSaving()).isFalse();
+		assertThat(other.isUnknown()).isTrue();
+	}
+
+	@Test
+	@DisplayName("should still remove the secret if the account did not really change")
+	void shouldKeepRemovalForSameAccount() {
+		assertThat(stored.typed("").forAccount("mycompany.eu10 client").needsSaving()).isTrue();
+	}
+
+	@Test
+	@DisplayName("should save a secret the storage does not hold, but only for its own account")
+	void shouldSaveUnsavedSecret() {
+		SecretInput unsaved = SecretInput.unsaved("mycompany.eu10 client", "secret");
+
+		assertThat(unsaved.text()).isEqualTo("secret");
+		assertThat(unsaved.needsSaving()).isTrue();
+		assertThat(stored.needsSaving()).isFalse();
+
+		SecretInput other = unsaved.forAccount("customer-a.eu10 client");
+		assertThat(other.text()).isEmpty();
+		assertThat(other.needsSaving()).isFalse();
+	}
+
+	@Test
 	@DisplayName("should treat an emptied field as a request to remove the secret")
 	void shouldRemoveClearedSecret() {
 		SecretInput cleared = stored.typed("");
 
-		assertThat(cleared.isTyped()).isTrue();
+		assertThat(cleared.needsSaving()).isTrue();
 		assertThat(cleared.text()).isEmpty();
 	}
 }
