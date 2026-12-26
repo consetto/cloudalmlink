@@ -8,3 +8,6 @@ within a section is the intended order, not a promise of dates.
 - **One Cloud ALM tenant per ABAP project.** An ABAP project can have its own Cloud ALM connection
   in its project properties. Projects without one use the workspace settings. The client secret
   stays in Eclipse Secure Storage.
+- **Tenants in extension landscapes.** Get the token for a region such as `eu10-004` from its main
+  region, so that these tenants can connect
+  ([#36](https://github.com/consetto/cloudalmlink/issues/36)).
