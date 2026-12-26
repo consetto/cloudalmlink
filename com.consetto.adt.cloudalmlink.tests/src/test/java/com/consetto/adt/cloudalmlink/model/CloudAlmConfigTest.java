@@ -50,6 +50,26 @@ class CloudAlmConfigTest {
 	}
 
 	@Test
+	@DisplayName("should get the token of an extension landscape from its main region")
+	void shouldBuildUrlsForExtensionLandscape() {
+		var config = new CloudAlmConfig("mycompany", "eu10-004", "client", "secret");
+
+		assertThat(config.tokenUrl()).isEqualTo("https://mycompany.authentication.eu10.hana.ondemand.com/oauth/token");
+		assertThat(config.baseUrl()).isEqualTo("https://mycompany.eu10-004.alm.cloud.sap");
+		assertThat(config.apiUrl()).isEqualTo("https://mycompany.eu10-004.alm.cloud.sap/api/calm-features/v1");
+		assertThat(config.featureUrl("6-1234")).startsWith("https://mycompany.eu10-004.alm.cloud.sap/")
+				.endsWith("6-1234");
+	}
+
+	@ParameterizedTest
+	@DisplayName("should only drop a numeric landscape suffix from the token region")
+	@ValueSource(strings = { "eu10", "us21", "eu10-abc", "eu10-004a" })
+	void shouldKeepOtherTokenRegions(String region) {
+		assertThat(new CloudAlmConfig("mycompany", region, "client", "secret").tokenUrl())
+				.isEqualTo("https://mycompany.authentication." + region + ".hana.ondemand.com/oauth/token");
+	}
+
+	@Test
 	@DisplayName("should give each tenant, region and client its own secret account")
 	void shouldSeparateSecretAccounts() {
 		String account = CloudAlmConfig.secretAccount("mycompany", "eu10", "sb-client!b1");
