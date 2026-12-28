@@ -49,7 +49,7 @@ Before using the plugin, you need to configure your Cloud ALM tenant settings:
 2. Navigate to **ABAP > ADT Cloud ALM Link**
 3. Enter your Cloud ALM settings:
    - **Tenant**: Your Cloud ALM tenant name (e.g., `mycompany`)
-   - **Region**: Your Cloud ALM region (e.g., `eu10`)
+   - **Region**: Your Cloud ALM region (e.g., `eu10`), exactly as in the address of your Cloud ALM, including a suffix such as in `eu10-004`
    - **Client ID**: Your Client ID
    - **Client Secret**: Your Client Secret. It is kept encrypted in Eclipse Secure Storage, not in the workspace preferences; a secret saved by an older version is moved there on first use.
    - **Enable Demo Mode**: Try the plugin with sample data, no Cloud ALM connection required

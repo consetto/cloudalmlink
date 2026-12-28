@@ -23,6 +23,9 @@ public record CloudAlmConfig(
 	 */
 	private static final Pattern HOST_LABEL = Pattern.compile("[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?");
 
+	/** The number of an extension landscape at the end of a region, e.g. "-004" in "eu10-004". */
+	private static final Pattern LANDSCAPE_SUFFIX = Pattern.compile("-\\d+$");
+
 	/**
 	 * Checks if the configuration has all required fields populated.
 	 *
@@ -88,12 +91,14 @@ public record CloudAlmConfig(
 	}
 
 	/**
-	 * Builds the OAuth token endpoint URL.
+	 * Builds the OAuth token endpoint URL. Tenants in an extension landscape such as "eu10-004" get
+	 * their token from the main region, "eu10"; only Cloud ALM itself runs under the full region.
 	 *
 	 * @return The token URL (e.g., "https://tenant.authentication.eu10.hana.ondemand.com/oauth/token")
 	 */
 	public String tokenUrl() {
-		return "https://" + tenant + ".authentication." + region + CloudAlmLinkConstants.AUTH_DOMAIN + CloudAlmLinkConstants.OAUTH_TOKEN_PATH;
+		String tokenRegion = LANDSCAPE_SUFFIX.matcher(region).replaceFirst("");
+		return "https://" + tenant + ".authentication." + tokenRegion + CloudAlmLinkConstants.AUTH_DOMAIN + CloudAlmLinkConstants.OAUTH_TOKEN_PATH;
 	}
 
 	/**
