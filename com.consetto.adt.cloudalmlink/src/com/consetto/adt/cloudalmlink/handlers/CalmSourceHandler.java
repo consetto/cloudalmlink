@@ -21,9 +21,12 @@ import org.eclipse.ui.handlers.HandlerUtil;
 import org.eclipse.core.resources.IProject;
 
 import com.consetto.adt.cloudalmlink.core.AdtResponseParser;
+import com.consetto.adt.cloudalmlink.core.CalmProblem;
 import com.consetto.adt.cloudalmlink.core.VersionUris;
 import com.consetto.adt.cloudalmlink.model.DemoDataProvider;
 import com.consetto.adt.cloudalmlink.model.VersionData;
+import com.consetto.adt.cloudalmlink.services.PreferenceService;
+import com.consetto.adt.cloudalmlink.services.ProjectSettings;
 import com.consetto.adt.cloudalmlink.util.CloudAlmLinkLogger;
 import com.consetto.adt.cloudalmlink.views.TransportView;
 import com.sap.adt.communication.message.HeadersFactory;
@@ -110,13 +113,19 @@ public class CalmSourceHandler extends AbstractHandler {
 			return;
 		}
 
-		// A version may name a task; Cloud ALM knows its request
-		versions.assignFeatures(id -> resolveParentTransport(id, destination, restResourceFactory));
+		IProject project = context.getProject();
+		try (CalmApiHandler calm = new CalmApiHandler(PreferenceService.getInstance().getCloudAlmConfig(project))) {
+			if (!calm.isConfigured() && ProjectSettings.read(project).enabled()) {
+				versions.markProblem(CalmProblem.PROJECT_SETTINGS);
+			}
+			// A version may name a task; Cloud ALM knows its request
+			versions.assignFeatures(calm, id -> resolveParentTransport(id, destination, restResourceFactory));
+		}
 		if (monitor.isCanceled()) {
 			return;
 		}
 
-		window.getWorkbench().getDisplay().asyncExec(() -> showTransportView(window, versions, context.getProject()));
+		window.getWorkbench().getDisplay().asyncExec(() -> showTransportView(window, versions, project));
 	}
 
 	private void showError(IWorkbenchWindow window, String message, IProject project) {

@@ -2,6 +2,7 @@ package com.consetto.adt.cloudalmlink.services;
 
 import java.io.IOException;
 
+import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.preferences.InstanceScope;
 import org.eclipse.equinox.security.storage.StorageException;
 import org.eclipse.ui.preferences.ScopedPreferenceStore;
@@ -56,6 +57,25 @@ public class PreferenceService implements IPreferenceService {
 				getClientId(),
 				getClientSecret()
 		);
+	}
+
+	@Override
+	public CloudAlmConfig getCloudAlmConfig(IProject project) {
+		return ProjectSettings.read(project).resolve(this::getCloudAlmConfig, PreferenceService::readProjectSecret);
+	}
+
+	/**
+	 * Reads the secret of a project's account. Unlike {@link #getClientSecret()} it never returns the
+	 * plain-text secret of an older version: that one belongs to the workspace's tenant.
+	 */
+	private static String readProjectSecret(String account) {
+		try {
+			return SecretStore.read(account);
+		} catch (StorageException | IOException e) {
+			// The message names the storage problem, never the secret
+			CloudAlmLinkLogger.logWarning("Cannot read the client secret from Eclipse Secure Storage: " + e.getMessage());
+			return "";
+		}
 	}
 
 	@Override

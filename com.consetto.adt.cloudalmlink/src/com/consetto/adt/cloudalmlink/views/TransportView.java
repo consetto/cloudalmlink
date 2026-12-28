@@ -36,11 +36,11 @@ import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.part.ViewPart;
 
+import com.consetto.adt.cloudalmlink.handlers.ProjectResolver;
 import com.consetto.adt.cloudalmlink.model.CloudAlmConfig;
 import com.consetto.adt.cloudalmlink.model.DemoDataProvider;
 import com.consetto.adt.cloudalmlink.model.VersionData;
 import com.consetto.adt.cloudalmlink.model.VersionElement;
-import com.consetto.adt.cloudalmlink.services.PreferenceService;
 import com.consetto.adt.cloudalmlink.util.CloudAlmLinkLogger;
 import com.sap.adt.tools.core.model.adtcore.IAdtCoreFactory;
 import com.sap.adt.tools.core.model.adtcore.IAdtObjectReference;
@@ -222,7 +222,11 @@ public class TransportView extends ViewPart {
 							calmURL = DemoDataProvider.DEMO_CLOUD_ALM_URL;
 						} else {
 							// Use service layer for URL building
-							CloudAlmConfig config = PreferenceService.getInstance().getCloudAlmConfig();
+							CloudAlmConfig config = ProjectResolver.configToOpen(project,
+									viewer.getControl().getShell());
+							if (config == null) {
+								return;
+							}
 							calmURL = config.featureUrl(featureId);
 						}
 						try {

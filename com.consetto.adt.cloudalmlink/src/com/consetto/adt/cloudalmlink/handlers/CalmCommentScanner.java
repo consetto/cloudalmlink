@@ -43,7 +43,7 @@ public class CalmCommentScanner implements IHyperlinkDetector {
 				int start = lineOffset + match.start();
 				int end = lineOffset + match.end();
 				if (region.getOffset() >= start && region.getOffset() <= end) {
-					links.add(new CalmComment(new Region(start, end - start), match.id()));
+					links.add(new CalmComment(new Region(start, end - start), match.id(), textViewer));
 				}
 			}
 

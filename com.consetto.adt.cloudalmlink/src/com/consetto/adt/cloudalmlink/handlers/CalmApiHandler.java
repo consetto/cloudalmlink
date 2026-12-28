@@ -23,7 +23,6 @@ import com.consetto.adt.cloudalmlink.model.BearerToken;
 import com.consetto.adt.cloudalmlink.model.CloudAlmConfig;
 import com.consetto.adt.cloudalmlink.model.FeatureElement;
 import com.consetto.adt.cloudalmlink.services.ICloudAlmApiService;
-import com.consetto.adt.cloudalmlink.services.PreferenceService;
 import com.consetto.adt.cloudalmlink.util.CloudAlmLinkLogger;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
@@ -53,15 +52,7 @@ public class CalmApiHandler implements ICloudAlmApiService {
 	private HttpPost httpTokenPost = null;
 
 	/**
-	 * Constructor initializes the API handler with credentials from preferences.
 	 * Sets up the OAuth token request configuration and connection pool.
-	 */
-	public CalmApiHandler() {
-		this(PreferenceService.getInstance().getCloudAlmConfig());
-	}
-
-	/**
-	 * Constructor with explicit configuration for testing and dependency injection.
 	 *
 	 * @param config The Cloud ALM configuration
 	 */
