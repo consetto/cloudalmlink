@@ -45,6 +45,6 @@ the run in the pull request:
 | `CalmTransportHandler` (Open in Cloud ALM) | From the Transport Organizer view and the transport editor |
 | `CalmCommentScanner` | Ctrl+hover on IDs in `"` and `*` comments; no link on dates |
 | `TransportView` | Search, double-click, Open in Transport Organizer |
-| Preference page | Invalid tenant/region is rejected, secret is masked |
+| Preference page | Invalid tenant/region is rejected, secret is masked; changing the tenant empties the secret field, changing it back restores it; OK without editing keeps the stored secret; clearing a secret a project also uses asks first |
 | Project properties page | Settings survive a restart; switching off returns to the workspace settings; changing the tenant empties the secret field |
 | Two ABAP projects with different tenants | Transport view, Transport Organizer, transport editor and comment links (also with both editors side by side) open the tenant of the right project |

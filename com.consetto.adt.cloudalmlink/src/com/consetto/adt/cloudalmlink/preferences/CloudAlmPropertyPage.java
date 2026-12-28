@@ -1,8 +1,6 @@
 package com.consetto.adt.cloudalmlink.preferences;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
@@ -231,7 +229,8 @@ public class CloudAlmPropertyPage extends PropertyPage {
 			return true; // The page was never shown
 		}
 		boolean saveSecret = own.enabled() && own.hasAccount() && secret.needsSaving();
-		if (saveSecret && secret.text().isEmpty() && !storedSecret(own).isEmpty() && !confirmRemoval()) {
+		if (saveSecret && secret.text().isEmpty() && !storedSecret(own).isEmpty()
+				&& !SecretRemoval.confirm(getShell(), own.account(), getProject())) {
 			return false;
 		}
 		try {
@@ -257,24 +256,6 @@ public class CloudAlmPropertyPage extends PropertyPage {
 			showSettings();
 		}
 		return true;
-	}
-
-	/** Asks before removing a secret that the workspace or another project uses as well. */
-	private boolean confirmRemoval() {
-		List<String> users = new ArrayList<>();
-		PreferenceService workspace = PreferenceService.getInstance();
-		if (own.account().equals(CloudAlmConfig.secretAccount(workspace.getTenant(), workspace.getRegion(),
-				workspace.getClientId()))) {
-			users.add("the workspace settings");
-		}
-		for (IProject project : ProjectSettings.findUsing(own.account())) {
-			if (!project.equals(getProject())) {
-				users.add("project " + project.getName());
-			}
-		}
-		return users.isEmpty() || MessageDialog.openConfirm(getShell(), "Cloud ALM Link",
-				"The same tenant, region and client ID are also used by " + String.join(", ", users)
-						+ ". Removing the client secret removes it there as well.\n\nRemove it?");
 	}
 
 	private IProject getProject() {
