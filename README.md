@@ -47,6 +47,15 @@ Before using the plugin, you need to configure your Cloud ALM tenant settings:
    - **Enable Demo Mode**: Try the plugin with sample data, no Cloud ALM connection required
 4. Click **Test Connection** to check the values before you apply them. It requests a token and reads one feature, and tells you which step failed.
 
+### One Cloud ALM tenant per ABAP project
+
+These settings apply to every ABAP project in the workspace. To connect an ABAP project to another tenant:
+
+1. Right-click the project, select **Properties** and go to **ABAP Development > Cloud ALM Link**
+2. Select **Enable project specific settings** and enter tenant, region, client ID and client secret
+
+The project then uses only its own settings; if they are incomplete, the workspace settings are not used instead. Tenant, region and client ID are saved in the project's `.settings` folder and are part of a shared or exported project. The client secret is not: it stays in Eclipse Secure Storage on your computer.
+
 If Cloud ALM cannot be asked, for example because the client secret is wrong, the transport view shows **Not retrieved** in the Feature column and what to check in Feature Title, instead of **No Feature**.
 
 ## Features
