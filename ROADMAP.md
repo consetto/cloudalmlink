@@ -3,9 +3,9 @@
 What is planned for Cloud ALM Link for ADT. Each item lands as its own pull request; the order
 within a section is the intended order, not a promise of dates.
 
-## Under consideration
+## Next release (1.2.0)
 
-Candidates for a next release. Nothing here is decided yet.
+The content is not decided yet. These are candidates:
 
 - **Stricter checks of IDs.** Check transport and feature IDs everywhere before they become part of a
   URL.
