@@ -74,4 +74,15 @@ class CloudAlmConfigTest {
 	void shouldAcceptMissingSettings() {
 		assertThat(CloudAlmConfig.secretAccount(null, null, null)).isEqualTo(". ");
 	}
+
+	@Test
+	@DisplayName("should address a document by its UUID, without quotes")
+	void shouldBuildDocumentUrls() {
+		var config = new CloudAlmConfig("mycompany", "eu10", "client", "secret");
+
+		assertThat(config.documentUrl("00000000-1111-2222-3333-444444444444")).isEqualTo(
+				"https://mycompany.eu10.alm.cloud.sap/launchpad#DocumentationObject-manage?sap-ui-app-id-hint=com.sap.calm.imp.sd.docu.ui&/Documents(00000000-1111-2222-3333-444444444444)?layout=TwoColumnsMidExpanded");
+		assertThat(config.documentLookupUrl("7-1234")).isEqualTo(
+				"https://mycompany.eu10.alm.cloud.sap/api/calm-documents/v1/Documents?$filter=displayId%20eq%20%277-1234%27");
+	}
 }

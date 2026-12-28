@@ -1,5 +1,7 @@
 package com.consetto.adt.cloudalmlink.model;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
 import com.consetto.adt.cloudalmlink.CloudAlmLinkConstants;
@@ -115,13 +117,26 @@ public record CloudAlmConfig(
 	}
 
 	/**
-	 * Builds the URL for a Cloud ALM document.
+	 * Builds the URL for a Cloud ALM document. Unlike the pages of other items, the document page
+	 * accepts only the UUID and answers a display ID (7-NNNN) with a type error.
 	 *
-	 * @param documentId The document ID (e.g., "7-9012")
+	 * @param uuid The UUID of the document
 	 * @return The document URL
 	 */
-	public String documentUrl(String documentId) {
-		return baseUrl() + CloudAlmLinkConstants.DOCUMENT_LAUNCHPAD_FRAGMENT + documentId + "')";
+	public String documentUrl(String uuid) {
+		return baseUrl() + CloudAlmLinkConstants.DOCUMENT_LAUNCHPAD_FRAGMENT + uuid
+				+ ")?layout=TwoColumnsMidExpanded";
+	}
+
+	/**
+	 * Builds the Documents API URL that finds a document by its display ID.
+	 *
+	 * @param displayId The display ID (e.g., "7-9012")
+	 * @return The API URL
+	 */
+	public String documentLookupUrl(String displayId) {
+		return baseUrl() + CloudAlmLinkConstants.DOCUMENTS_API_PATH + "/Documents?$filter="
+				+ URLEncoder.encode("displayId eq '" + displayId + "'", StandardCharsets.UTF_8).replace("+", "%20");
 	}
 
 	/**

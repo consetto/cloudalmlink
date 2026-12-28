@@ -9,8 +9,16 @@ Detailed information can be found at https://cloudalmlink.consetto.com/
 - Java 21 or newer
 - Eclipse IDE 2026-06 or newer (the oldest release the current ADT installs on)
 - ABAP Development Tools (ADT) installed
-- Enabled Cloud ALM API with Scope calm-api.features.read
-https://help.sap.com/docs/cloud-alm/apis/enabling-sap-cloud-alm-apis?locale=en-US
+- A service key for the Cloud ALM API with the scopes below. SAP describes how to create one in
+  [Enabling SAP Cloud ALM APIs](https://help.sap.com/docs/cloud-alm/apis/enabling-sap-cloud-alm-apis?locale=en-US).
+
+| Scope | Needed for |
+| --- | --- |
+| `$XSMASTERAPPNAME.calm-api.features.read` | Features of transports, **Test Connection** |
+| `$XSMASTERAPPNAME.calm-api.documents.read` | Opening documents (`7-...`) from comments |
+
+Without the documents scope everything except opening documents works. **Test Connection** does not
+check that scope. In the browser, Cloud ALM opens with your own user and its authorizations.
 
 ## Installation
 
@@ -86,7 +94,7 @@ The plugin automatically detects Cloud ALM IDs in your ABAP source code comments
 
 - **Features**: IDs starting with `6-` (e.g., `6-1234`)
 - **Tasks/Requirements**: IDs starting with `3-` (e.g., `3-144444`)
-- **Documents**: IDs starting with `7-` (e.g., `7-5678`)
+- **Documents**: IDs starting with `7-` (e.g., `7-5678`); opening them needs client ID and client secret, and the [documents scope](#prerequisites)
 - **Libraries**: IDs starting with `15-` (e.g., `15-9012`)
 
 To use this feature:

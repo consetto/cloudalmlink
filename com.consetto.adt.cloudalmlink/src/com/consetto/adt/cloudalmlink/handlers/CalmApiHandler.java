@@ -18,7 +18,9 @@ import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.util.Timeout;
 
+import com.consetto.adt.cloudalmlink.core.CalmIds;
 import com.consetto.adt.cloudalmlink.core.CalmProblem;
+import com.consetto.adt.cloudalmlink.core.DocumentLookup;
 import com.consetto.adt.cloudalmlink.model.BearerToken;
 import com.consetto.adt.cloudalmlink.model.CloudAlmConfig;
 import com.consetto.adt.cloudalmlink.model.FeatureElement;
@@ -29,7 +31,7 @@ import com.google.gson.JsonParseException;
 
 /**
  * Handles communication with the SAP Cloud ALM REST API.
- * Manages OAuth 2.0 Bearer Token authentication and feature retrieval.
+ * Manages OAuth 2.0 Bearer Token authentication, feature retrieval and document lookup.
  * Implements ICloudAlmApiService for dependency injection and AutoCloseable for resource cleanup.
  */
 public class CalmApiHandler implements ICloudAlmApiService {
@@ -44,7 +46,7 @@ public class CalmApiHandler implements ICloudAlmApiService {
 	private BearerToken token = null;
 	/** Why the last token request failed, or null; a failed request is not repeated. */
 	private CalmProblem tokenProblem = null;
-	/** Why the last feature request failed, or null. */
+	/** Why the last feature or document request failed, or null. */
 	private CalmProblem problem = null;
 	private final CloseableHttpClient httpClient;
 	private final HttpClientConnectionManager connectionManager;
@@ -110,13 +112,7 @@ public class CalmApiHandler implements ICloudAlmApiService {
 			return null;
 		}
 
-		// Ensure we have a valid OAuth token. A failed token request is not repeated for every
-		// transport: it would fail the same way and log the same warning again.
-		if ((token == null || !token.isValid()) && tokenProblem == null) {
-			getOAuthToken();
-		}
-
-		if (token == null) {
+		if (!ensureToken()) {
 			return null;
 		}
 
@@ -162,6 +158,61 @@ public class CalmApiHandler implements ICloudAlmApiService {
 			CloudAlmLinkLogger.logWarning("Failed to read feature for transport " + transportId + ": " + e.getMessage());
 			return null;
 		}
+	}
+
+	@Override
+	public String getDocumentUuid(String displayId) {
+		if (!isConfigured()) {
+			CloudAlmLinkLogger.logWarning("CalmApiHandler is not configured - cannot look up document");
+			return null;
+		}
+		if (!CalmIds.isCalmId(displayId)) {
+			CloudAlmLinkLogger.logWarning("Ignoring invalid document ID: " + displayId);
+			return null;
+		}
+		if (!ensureToken()) {
+			return null;
+		}
+
+		HttpGet httpGet = new HttpGet(config.documentLookupUrl(displayId));
+		httpGet.setHeader("Authorization", "Bearer " + token.getToken());
+		httpGet.setHeader("Accept", "application/json");
+		try {
+			return httpClient.execute(httpGet, response -> {
+				int statusCode = response.getCode();
+				HttpEntity entity = response.getEntity();
+				if (statusCode != 200 || entity == null) {
+					// A search answers 200 even if it finds nothing, so anything else is a problem
+					problem = statusCode == 401 || statusCode == 403 ? CalmProblem.CREDENTIALS : CalmProblem.ERROR;
+					CloudAlmLinkLogger.logWarning("Documents API returned status code: " + statusCode + " for document " + displayId);
+					return null;
+				}
+				try (InputStream inputStream = entity.getContent()) {
+					return DocumentLookup.findUuid(new String(inputStream.readAllBytes(), StandardCharsets.UTF_8), displayId);
+				}
+			});
+		} catch (IOException e) {
+			problem = CalmProblem.CONNECTION;
+			CloudAlmLinkLogger.logWarning("Failed to look up document " + displayId + ": " + e);
+			return null;
+		} catch (JsonParseException e) {
+			problem = CalmProblem.ERROR;
+			CloudAlmLinkLogger.logWarning("Failed to read document " + displayId + ": " + e.getMessage());
+			return null;
+		}
+	}
+
+	/**
+	 * Makes sure there is an OAuth token. A failed token request is not repeated for every item: it
+	 * would fail the same way and log the same warning again.
+	 *
+	 * @return false if no token could be obtained
+	 */
+	private boolean ensureToken() {
+		if ((token == null || !token.isValid()) && tokenProblem == null) {
+			getOAuthToken();
+		}
+		return token != null;
 	}
 
 	@Override
