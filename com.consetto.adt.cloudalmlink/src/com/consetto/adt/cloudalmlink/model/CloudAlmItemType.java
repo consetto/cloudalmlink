@@ -75,11 +75,12 @@ public enum CloudAlmItemType {
 	}
 
 	/**
-	 * Builds the appropriate Cloud ALM URL for the given item ID.
+	 * Builds the appropriate Cloud ALM URL for the given item ID. Documents have none: their page
+	 * needs the UUID, see {@link CloudAlmConfig#documentUrl(String)}.
 	 *
 	 * @param itemId The item ID
 	 * @param config The Cloud ALM configuration
-	 * @return The URL for this item, or null if type is UNKNOWN
+	 * @return The URL for this item, or null if type is DOCUMENT or UNKNOWN
 	 */
 	public String buildUrl(String itemId, CloudAlmConfig config) {
 		if (config == null || !config.hasConnectionSettings()) {
@@ -89,9 +90,8 @@ public enum CloudAlmItemType {
 		return switch (this) {
 			case FEATURE -> config.featureUrl(itemId);
 			case TASK -> config.taskUrl(itemId);
-			case DOCUMENT -> config.documentUrl(itemId);
 			case LIBRARY -> config.libraryUrl(itemId);
-			case UNKNOWN -> null;
+			case DOCUMENT, UNKNOWN -> null;
 		};
 	}
 
@@ -100,7 +100,7 @@ public enum CloudAlmItemType {
 	 *
 	 * @param itemId The item ID
 	 * @param config The Cloud ALM configuration
-	 * @return The URL, or null if the item type is unknown
+	 * @return The URL, or null if the item is a document or its type is unknown
 	 */
 	public static String getUrlForItem(String itemId, CloudAlmConfig config) {
 		CloudAlmItemType type = fromId(itemId);

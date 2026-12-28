@@ -9,6 +9,7 @@ compile the plugin's **own sources** (no copies) and test them directly:
 | --- | --- |
 | `core/AdtResponseParser`: atom links, transport IDs, parent requests, ToC titles, feature IDs in descriptions | `core/AdtResponseParserTest`, `core/CorePatternsTest` |
 | `core/VersionUris`: versions and transports endpoints of an object | `core/VersionUrisTest`, `core/CorePatternsTest` |
+| `core/DocumentLookup`: the UUID of a document in the Documents API's answer | `core/DocumentLookupTest` |
 | `core/CalmIds`: Cloud ALM IDs in ABAP comments | `core/CalmIdsTest`, `core/CorePatternsTest` |
 | `core/VersionSearch`: the search field of the Cloud ALM Transports view | `core/VersionSearchTest` |
 | `core/VersionFeedParser`: the ATOM versions feed of an object | `core/VersionFeedParserTest`, feeds in `src/test/resources/feeds/` |
@@ -42,6 +43,6 @@ the run in the pull request:
 | `CalmSourceHandler` (Show Transports and Features) | From the editor and from the Project Explorer, for a class, a program and a CDS view |
 | `CalmApiHandler` (Cloud ALM API) | Features appear for a transport linked to a feature; wrong credentials do not freeze Eclipse |
 | `CalmTransportHandler` (Open in Cloud ALM) | From the Transport Organizer view and the transport editor |
-| `CalmCommentScanner` | Ctrl+hover on IDs in `"` and `*` comments; no link on dates |
+| `CalmCommentScanner` | Ctrl+hover on IDs in `"` and `*` comments; no link on dates; a `7-` ID opens the document, and says what is missing without credentials or without the scope calm-api.documents.read |
 | `TransportView` | Search, double-click, Open in Transport Organizer |
 | Preference page | Invalid tenant/region is rejected, secret is masked |

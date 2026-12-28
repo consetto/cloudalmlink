@@ -364,13 +364,9 @@ class CorePatternsTest {
 		}
 
 		@Test
-		@DisplayName("should build document URL")
-		void shouldBuildDocumentUrl() {
-			String url = url("7-9012", TENANT, REGION);
-
-			assertThat(url).isEqualTo(
-				"https://mytenant.eu10.alm.cloud.sap/launchpad#DocumentationObject-manage?sap-ui-app-id-hint=com.sap.calm.imp.sd.docu.ui&/Documents('7-9012')"
-			);
+		@DisplayName("should not build a document URL from a display ID, which the page rejects")
+		void shouldNotBuildDocumentUrlFromDisplayId() {
+			assertThat(url("7-9012", TENANT, REGION)).isNull();
 		}
 
 		@Test

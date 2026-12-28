@@ -9,7 +9,7 @@ Detailed information can be found at https://cloudalmlink.consetto.com/
 - Java 21 or newer
 - Eclipse IDE 2026-06 or newer (the oldest release the current ADT installs on)
 - ABAP Development Tools (ADT) installed
-- Enabled Cloud ALM API with Scope calm-api.features.read
+- Enabled Cloud ALM API with Scope calm-api.features.read, and calm-api.documents.read to open documents
 https://help.sap.com/docs/cloud-alm/apis/enabling-sap-cloud-alm-apis?locale=en-US
 
 ## Installation
@@ -77,7 +77,7 @@ The plugin automatically detects Cloud ALM IDs in your ABAP source code comments
 
 - **Features**: IDs starting with `6-` (e.g., `6-1234`)
 - **Tasks/Requirements**: IDs starting with `3-` (e.g., `3-144444`)
-- **Documents**: IDs starting with `7-` (e.g., `7-5678`)
+- **Documents**: IDs starting with `7-` (e.g., `7-5678`); opening them needs client ID and client secret with the scope calm-api.documents.read
 - **Libraries**: IDs starting with `15-` (e.g., `15-9012`)
 
 To use this feature:

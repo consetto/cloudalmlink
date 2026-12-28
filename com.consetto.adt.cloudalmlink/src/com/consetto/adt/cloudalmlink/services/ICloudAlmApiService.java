@@ -18,7 +18,16 @@ public interface ICloudAlmApiService extends AutoCloseable {
 	FeatureElement getFeature(String transportId);
 
 	/**
-	 * Tells why lookups returned null although the transport may have a feature.
+	 * Finds the UUID of a document, which its page in Cloud ALM is addressed by.
+	 *
+	 * @param displayId The display ID, e.g. "7-1234"
+	 * @return The UUID, or null if there is no such document or {@link #getProblem()} tells why it
+	 *         could not be looked up
+	 */
+	String getDocumentUuid(String displayId);
+
+	/**
+	 * Tells why lookups returned null although the item may exist.
 	 *
 	 * @return The last problem with Cloud ALM, or null if every lookup got an answer
 	 */

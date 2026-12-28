@@ -25,6 +25,9 @@ public final class CloudAlmLinkConstants {
 	/** Cloud ALM API path for features */
 	public static final String FEATURES_API_PATH = "/api/calm-features/v1";
 
+	/** Cloud ALM API path for documents */
+	public static final String DOCUMENTS_API_PATH = "/api/calm-documents/v1";
+
 	/** OAuth token endpoint path */
 	public static final String OAUTH_TOKEN_PATH = "/oauth/token";
 
@@ -34,8 +37,8 @@ public final class CloudAlmLinkConstants {
 	/** Launchpad fragment for task details */
 	public static final String TASK_LAUNCHPAD_FRAGMENT = "/launchpad#task-management?sap-app-origin-hint=&/taskDetail/";
 
-	/** Launchpad fragment for document details */
-	public static final String DOCUMENT_LAUNCHPAD_FRAGMENT = "/launchpad#DocumentationObject-manage?sap-ui-app-id-hint=com.sap.calm.imp.sd.docu.ui&/Documents('";
+	/** Launchpad fragment for document details; takes the UUID, not the display ID */
+	public static final String DOCUMENT_LAUNCHPAD_FRAGMENT = "/launchpad#DocumentationObject-manage?sap-ui-app-id-hint=com.sap.calm.imp.sd.docu.ui&/Documents(";
 
 	/** Launchpad fragment for library details */
 	public static final String LIBRARY_LAUNCHPAD_FRAGMENT = "/launchpad#library-management?sap-ui-app-id-hint=com.sap.calm.imp.lib.ui&/LibraryElement('";
