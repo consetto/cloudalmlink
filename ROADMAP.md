@@ -11,3 +11,6 @@ within a section is the intended order, not a promise of dates.
 - **Tenants in extension landscapes.** Get the token for a region such as `eu10-004` from its main
   region, so that these tenants can connect
   ([#36](https://github.com/consetto/cloudalmlink/issues/36)).
+- **Document links.** Open documents (`7-...`) from ABAP comments by their UUID, because the document
+  page of Cloud ALM does not accept the ID. This needs the API scope `calm-api.documents.read`
+  ([#38](https://github.com/consetto/cloudalmlink/issues/38)).
